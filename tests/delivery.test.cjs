@@ -9,20 +9,31 @@ const repo = require('../dist/modules/delivery/delivery.repository');
 const findServicesForCity = repo.findServicesForCity;
 
 const providerIds = { shwe: randomUUID(), khit: randomUUID() };
+const townshipIds = { bahan: randomUUID(), tamwe: randomUUID(), amarapura: randomUUID(), lewe: randomUUID() };
 const catalog = new Map([
-  ['yangon', [
-    { id: providerIds.khit, name: 'Khit Thit', fee: '4200' },
-    { id: providerIds.shwe, name: 'Shwe Express', fee: '3500' },
+  [`yangon:${townshipIds.bahan}`, [
+    { id: providerIds.khit, name: 'Khit Thit', baseFee: '3000', fee: '4200' },
+    { id: providerIds.shwe, name: 'Shwe Express', baseFee: '3200', fee: '3500' },
   ]],
-  ['mandalay', [{ id: providerIds.shwe, name: 'Shwe Express', fee: '4000' }]],
+  [`mandalay:${townshipIds.amarapura}`, [{ id: providerIds.shwe, name: 'Shwe Express', baseFee: '2500', fee: '4000' }]],
 ]);
 const lookups = [];
-repo.findServicesForCity = async city => {
-  lookups.push(city);
+const cityList = [
+  { id: randomUUID(), name: 'mandalay', townships: [{ id: townshipIds.amarapura, name: 'Amarapura' }] },
+  { id: randomUUID(), name: 'naypyidaw', townships: [{ id: townshipIds.lewe, name: 'Lewe' }] },
+  { id: randomUUID(), name: 'yangon', townships: [{ id: townshipIds.bahan, name: 'Bahan' }, { id: townshipIds.tamwe, name: 'Tamwe' }] },
+];
+repo.findServicesForCity = async (city, townshipId) => {
+  lookups.push({ city, townshipId });
   // Prisma returns Decimal fees; toString normalizes 3500.00 to "3500".
-  return (catalog.get(city) ?? []).map(entry => ({ id: entry.id, name: entry.name, cityPrices: [{ fee: { toString: () => entry.fee } }] }));
+  return (catalog.get(`${city}:${townshipId}`) ?? []).map(entry => ({
+    id: entry.id,
+    name: entry.name,
+    cityPrices: [{ fee: { toString: () => entry.baseFee } }],
+    townshipCoverage: [{ fee: { toString: () => entry.fee } }],
+  }));
 };
-repo.findActiveCities = async () => [...catalog.keys()].sort().map(city => ({ city }));
+repo.findCities = async () => cityList;
 
 const sessions = new Map();
 const tokens = { SME: 'S'.repeat(43), OPERATOR: 'O'.repeat(43), RIDER: 'R'.repeat(43), expired: 'E'.repeat(43) };
@@ -45,16 +56,23 @@ async function get(path, token) {
 }
 
 test('authentication and the SME role protect the delivery catalog', async () => {
-  for (const token of [undefined, 'invalid', tokens.expired]) assert.equal((await get('/api/delivery/services?city=yangon', token)).status, 401);
+  const query = `city=yangon&townshipId=${townshipIds.bahan}`;
+  for (const token of [undefined, 'invalid', tokens.expired]) assert.equal((await get(`/api/delivery/services?${query}`, token)).status, 401);
   for (const role of ['OPERATOR', 'RIDER']) {
-    assert.equal((await get('/api/delivery/services?city=yangon', tokens[role])).status, 403);
+    assert.equal((await get(`/api/delivery/services?${query}`, tokens[role])).status, 403);
     assert.equal((await get('/api/delivery/cities', tokens[role])).status, 403);
   }
   assert.equal((await get('/api/delivery/cities')).status, 401);
 });
 
 test('a city is required and unknown query parameters are rejected', async () => {
-  for (const path of ['/api/delivery/services', '/api/delivery/services?city=%20', '/api/delivery/services?city=yangon&page=1']) {
+  for (const path of [
+    '/api/delivery/services',
+    '/api/delivery/services?city=%20',
+    '/api/delivery/services?city=yangon',
+    `/api/delivery/services?city=yangon&townshipId=not-a-uuid`,
+    `/api/delivery/services?city=yangon&townshipId=${townshipIds.bahan}&page=1`,
+  ]) {
     const result = await get(path, tokens.SME);
     assert.equal(result.status, 400);
     assert.equal(result.body.error.code, 'VALIDATION_ERROR');
@@ -63,7 +81,7 @@ test('a city is required and unknown query parameters are rejected', async () =>
 
 test('services are normalized by city and priced in MMK', async () => {
   lookups.length = 0;
-  const result = await get('/api/delivery/services?city=%20Yangon%20', tokens.SME);
+  const result = await get(`/api/delivery/services?city=%20Yangon%20&townshipId=${townshipIds.bahan}`, tokens.SME);
   assert.equal(result.status, 200);
   assert.deepEqual(result.body, {
     success: true,
@@ -75,27 +93,38 @@ test('services are normalized by city and priced in MMK', async () => {
       ],
     },
   });
-  assert.deepEqual(lookups, ['yangon']);
+  assert.deepEqual(lookups, [{ city: 'yangon', townshipId: townshipIds.bahan }]);
 });
-test('service lookup excludes providers without an assigned operator', async () => {
+test('service lookup returns active providers mapped to the township, independent of operator membership', async () => {
   const { prisma } = require('../dist/config/prisma');
   const originalFindMany = prisma.deliveryProvider.findMany;
   let query;
-  prisma.deliveryProvider.findMany = async args => { query = args; return []; };
+  prisma.deliveryProvider.findMany = async args => {
+    query = args;
+    return [{ id: providerIds.shwe, name: 'Shwe Express', cityPrices: [{ fee: { toString: () => '3500' } }] }];
+  };
   try {
-    await findServicesForCity('yangon');
-    assert.deepEqual(query.where.operators, { some: { role: 'OPERATOR' } });
+    await findServicesForCity('yangon', townshipIds.bahan);
+    assert.equal(query.where.operators, undefined);
+    assert.deepEqual(query.where.cityPrices, {
+      some: { city: { is: { name: 'yangon' } }, isActive: true },
+    });
+    assert.deepEqual(query.where.townshipCoverage.some, {
+      townshipId: townshipIds.bahan,
+      township: { is: { city: { is: { name: 'yangon' } } } },
+    });
+    assert.deepEqual(query.select.townshipCoverage, { where: { townshipId: townshipIds.bahan }, select: { fee: true } });
   } finally { prisma.deliveryProvider.findMany = originalFindMany; }
 });
 
 test('a city without providers returns an empty list', async () => {
-  const result = await get('/api/delivery/services?city=naypyidaw', tokens.SME);
+  const result = await get(`/api/delivery/services?city=naypyidaw&townshipId=${townshipIds.lewe}`, tokens.SME);
   assert.equal(result.status, 200);
   assert.deepEqual(result.body.data, { city: 'naypyidaw', services: [] });
 });
 
-test('cities are the distinct active price cities in alphabetical order', async () => {
+test('cities include their database-backed townships in alphabetical order', async () => {
   const result = await get('/api/delivery/cities', tokens.SME);
   assert.equal(result.status, 200);
-  assert.deepEqual(result.body, { success: true, data: { cities: ['mandalay', 'yangon'] } });
+  assert.deepEqual(result.body, { success: true, data: { cities: cityList } });
 });

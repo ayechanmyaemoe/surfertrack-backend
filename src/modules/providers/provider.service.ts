@@ -21,7 +21,10 @@ async function scoped<T>(actor: Actor, required: boolean, work: (tx: repository.
     throw error;
   }
 }
-function price<T extends { fee: { toFixed: (places: number) => string } }>(row: T) { return { ...row, fee: row.fee.toFixed(2), currency: "MMK" as const }; }
+function price<T extends { fee: { toFixed: (places: number) => string }; city: { name: string } }>(row: T) {
+  const { city, ...rest } = row;
+  return { ...rest, city: city.name, fee: row.fee.toFixed(2), currency: "MMK" as const };
+}
 export function myProvider(actor: Actor) {
   return scoped(actor, false, async (_tx, provider) => ({ provider: provider ? { ...provider, cityPrices: provider.cityPrices.map(price) } : null }));
 }
@@ -38,4 +41,15 @@ export function updatePrice(actor: Actor, id: string, input: UpdateCityPriceInpu
     return price(updated);
   });
 }
-export async function available(actor: Actor, city: string) { authorize(actor, "SME"); return { city, providers: (await repository.available(city)).map(row => ({ id: row.id, name: row.name, deliveryFee: row.cityPrices[0]!.fee.toFixed(2), currency: "MMK" as const })) }; }
+export async function available(actor: Actor, city: string, townshipId: string) {
+  authorize(actor, "SME");
+  return {
+    city,
+    providers: (await repository.available(city, townshipId)).map(row => ({
+      id: row.id,
+      name: row.name,
+      deliveryFee: (row.townshipCoverage[0]?.fee ?? row.cityPrices[0]!.fee).toFixed(2),
+      currency: "MMK" as const,
+    })),
+  };
+}

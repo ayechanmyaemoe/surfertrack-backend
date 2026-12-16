@@ -5,8 +5,8 @@ import { deliveryServicesQuerySchema } from "./delivery.validation";
 
 export const listServices = asyncHandler(async (req, res) => {
   if (!req.auth) throw new AppError(401, "UNAUTHORIZED", "Authentication required.");
-  const { city } = deliveryServicesQuerySchema.parse(req.query);
-  res.json({ success: true, data: await service.listDeliveryServices(city) });
+  const { city, townshipId } = deliveryServicesQuerySchema.parse(req.query);
+  res.json({ success: true, data: await service.listDeliveryServices(city, townshipId) });
 });
 
 export const listCities = asyncHandler(async (req, res) => {

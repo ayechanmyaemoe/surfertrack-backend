@@ -12,18 +12,18 @@ const userRepo = require('../dist/modules/users/user.repository');
 const userService = require('../dist/modules/users/user.service');
 const id = randomUUID(), other = randomUUID(), operator = randomUUID(), priceId = randomUUID();
 const actor = { id: operator, role: 'OPERATOR' };
-const row = () => ({ id: priceId, providerId: id, city: 'yangon', fee: new Prisma.Decimal('3500'), isActive: true, createdAt: new Date(), updatedAt: new Date() });
+const row = () => ({ id: priceId, providerId: id, city: { name: 'yangon' }, fee: new Prisma.Decimal('3500'), isActive: true, createdAt: new Date(), updatedAt: new Date() });
 let configured = true, persistedRole = 'OPERATOR', written = [], duplicate = false;
 repo.transaction = async work => work({});
 repo.membership = async (_tx, profileId) => { assert.equal(profileId, operator); return { role: persistedRole, providerId: configured ? id : null, provider: configured ? { id, name: 'Flash Deliver', isActive: true, cityPrices: [row()] } : null }; };
 repo.createPrice = async (_tx, providerId, input) => {
   if (duplicate) throw { code: 'P2002' };
-  written.push({ providerId, input }); return { ...row(), ...input, providerId, fee: new Prisma.Decimal(input.fee) };
+  written.push({ providerId, input }); return { ...row(), city: { name: input.city }, providerId, fee: new Prisma.Decimal(input.fee) };
 };
 repo.updatePrice = async (_tx, providerId, targetId, input) => {
   written.push({ providerId, priceId: targetId, input });
   if (targetId !== priceId) return null;
-  return { ...row(), ...input, fee: new Prisma.Decimal(input.fee ?? '3500') };
+  return { ...row(), city: { name: input.city ?? 'yangon' }, fee: new Prisma.Decimal(input.fee ?? '3500') };
 };
 auth.authenticate = async role => ({ id: operator, role });
 const { app } = require('../dist/app');
@@ -88,7 +88,10 @@ test('repository updates filter by both price and provider IDs and Swagger has n
   const modulePath = require.resolve('../dist/modules/providers/provider.repository');
   delete require.cache[modulePath]; const actual = require(modulePath);
   let where, data;
-  await actual.updatePrice({ deliveryCityPrice: { updateMany: async args => { where = args.where; data = args.data; return { count: 0 }; } } }, id, other, { isActive: false, providerId: other });
+  await actual.updatePrice({ deliveryCityPrice: {
+    findFirst: async () => ({ id: other }),
+    updateMany: async args => { where = args.where; data = args.data; return { count: 0 }; },
+  } }, id, other, { isActive: false, providerId: other });
   assert.deepEqual(where, { id: other, providerId: id });
   assert.deepEqual(data, { isActive: false });
   const { openApiDocument: spec } = require('../dist/config/swagger');

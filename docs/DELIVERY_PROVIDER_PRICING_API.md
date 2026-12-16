@@ -111,19 +111,46 @@ The Operator profile displays full name, email, phone and read-only provider nam
 Cities: NFC normalize, trim, collapse spaces, lowercase consistently before queries
 and uniqueness checks (`  YANGON  ` → `yangon`, `Nay   Pyi Taw` → `nay pyi taw`).
 1–120 characters, Unicode letters/marks, spaces, periods, apostrophes and hyphens.
-There is no national city catalog: configured active city prices define coverage.
-City input is a city name, not a township or full address.
+City input is a city name, not a township or full address. The location catalog stores
+city names in `delivery_cities`; `delivery_city_prices.city_id` is a foreign key to
+that table. A city entered through the Operator pricing API is added to the catalog.
+Adding a city price does not add township records; configure the city's township
+rows in the location catalog before creating parcels for it.
 
-Fees: nonnegative Decimal(12,2), maximum 9999999999.99, at most two fractional digits.
+Authenticated SME `GET /api/delivery/cities` returns the catalog as
+`{ cities: [{ id, name, townships: [{ id, name }] }] }`, with cities and townships
+sorted alphabetically. Township names are scoped to a city in `delivery_townships`.
+The create-parcel form uses this response for both selectors, and order creation
+rejects a township that does not belong to the selected destination city. Cities
+without an active provider price remain in the catalog but return no providers from
+the discovery API. `delivery_township_providers` stores explicit provider coverage
+by township, while `delivery_city_prices` stores each provider's MMK base fee per city.
+The nullable `delivery_township_providers.fee` stores a final fee override for that
+provider and township; when it is unset, the active city base fee is returned.
+The location migration seeds the supplied Yangon, Mandalay and Naypyidaw township
+mappings; the following provider-coverage migration seeds the supplied providers,
+provider-city fees, and township coverage. The township-fee migration backfills the
+provided final MMK fee for every seeded provider/township coverage pair.
+
+Delivery-service listing reads explicit township coverage from
+`delivery_township_providers` and active city prices; it does not depend on Operator
+membership. Order creation still requires an assigned Operator and returns
+`OPERATOR_NOT_AVAILABLE` when none is configured for the selected provider.
+
+Fees: city base and township override fees are nonnegative Decimal(12,2), maximum
+9999999999.99, at most two fractional digits.
 Send decimal strings (preferred); JSON numbers are also supported. No floating-point
 money calculations. Unknown request fields, negative/excess-precision amounts and
 non-boolean states are rejected. Creation defaults isActive to true; PATCH leaves
 omitted fields unchanged. Fixed fee currency is MMK, separate from COD and weight.
 
-## SME compatibility — unchanged
+## SME delivery discovery
 
-Authenticated SME `GET /api/delivery-providers?city=Yangon` filters in the database
-for active providers with active city pricing. Administrative fields are omitted.
+Authenticated SME `GET /api/delivery-providers?city=Yangon&townshipId=<uuid>` filters
+in the database for active providers with active city pricing and explicit coverage
+for the selected township. The township ID must belong to the normalized city.
+Administrative fields are omitted. `deliveryFee` is the township-specific final fee
+when configured and otherwise falls back to the provider's active city base fee.
 
 ```json
 {
@@ -140,10 +167,15 @@ for active providers with active city pricing. Administrative fields are omitted
 }
 ```
 
-A valid city without active coverage returns HTTP 200 providers: []. Never use demo
-fallbacks. On city changes, clear the selected provider and refetch.
+A valid city and township without active provider coverage return HTTP 200
+`providers: []`. Never use demo fallbacks. On city or township changes, clear the
+selected provider and refetch.
 
-POST `/api/orders` still requires destinationCity and deliveryProviderId together
+`GET /api/delivery/services` uses the same required `city` and `townshipId` query
+parameters for the delivery-service catalog. Both discovery endpoints return only
+providers serving that township.
+
+POST `/api/orders` requires destinationCity and deliveryProviderId together
 with operatorId, recipientName, phoneNumber, township, deliveryAddress, parcelWeight,
 codAmount and senderName; deliveryInstructions is optional/nullable. Example:
 
@@ -164,6 +196,9 @@ codAmount and senderName; deliveryInstructions is optional/nullable. Example:
 
 The server captures the active fee in the order-creation transaction, with bounded
 serialization retries. Never submit deliveryFee, currency, status, ownerId or actorId.
+The township must be present in the selected destination city's catalog; a mismatch
+returns HTTP 400 `TOWNSHIP_CITY_MISMATCH`. The selected provider must also cover the
+township or order creation returns HTTP 409 `PROVIDER_TOWNSHIP_UNAVAILABLE`.
 The response retains all previous fields and QR data, plus destinationCity,
 deliveryProviderId, deliveryProvider `{ id, name }`, deliveryFee and currency.
 Status begins CREATED. Weight and COD never affect deliveryFee. Subsequent price
@@ -187,6 +222,7 @@ receiving, warehouse, assignment or lifecycle changes are included.
 | 409 CITY_PRICE_CONFLICT | Duplicate normalized city |
 | 409 PRICING_CONFLICT | Concurrent write; refresh and retry |
 | 409 PROVIDER_CITY_UNAVAILABLE | SME selected unavailable provider/city price |
+| 409 PROVIDER_TOWNSHIP_UNAVAILABLE | Selected provider does not serve the township |
 | 404 OPERATOR_NOT_AVAILABLE | SME selected unavailable Operator |
 | 404 ORDER_NOT_FOUND | Missing or unowned order |
 | 409 ORDER_CREATE_FAILED | Identifier retries exhausted |

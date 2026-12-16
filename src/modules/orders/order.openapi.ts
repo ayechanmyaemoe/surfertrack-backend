@@ -461,7 +461,7 @@ export const orderPaths = {
     },
     post: {
       operationId: "createOrder", tags: ["Orders"], summary: "Create an order",
-      description: "Authenticated SME users create an order for their own profile. destinationCity and deliveryProviderId are required; the server resolves an Operator within that provider when operatorId is omitted, or validates the supplied Operator belongs to that provider. Active city pricing is resolved and snapshotted in a Serializable transaction with bounded retries. Client deliveryFee is rejected. COD is stored separately from the server-resolved delivery fee.",
+      description: "Authenticated SME users create an order for their own profile. destinationCity and deliveryProviderId are required; the server resolves an Operator within that provider when operatorId is omitted, or validates the supplied Operator belongs to that provider. The township must belong to destinationCity and the provider must cover that township. An active township-specific final fee is snapshotted when configured; otherwise the active city base price is used. Pricing is resolved in a Serializable transaction with bounded retries. Client deliveryFee is rejected. COD is stored separately from the server-resolved delivery fee.",
       security: bearerSecurity,
       requestBody: requestBody(ref("CreateOrderInput"), createExample),
       responses: {

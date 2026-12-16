@@ -104,13 +104,14 @@ feature commit requested by the user. No pushes.
 The feature changes shared Order contracts, Prisma schema and API transport typing;
 synchronize these with the SME developer before merging parallel work.
 
-The SME frontend must add destination city and provider selection, call authenticated
-GET `/api/delivery-providers?city=...`, display returned MMK fees, clear selection
-when city changes, submit destinationCity/deliveryProviderId together with all
-existing required fields (including operatorId), and display the server-confirmed
-deliveryFee. Never submit a client fee. Handle empty coverage and 409 by refetching.
+The SME frontend must use the authenticated location catalog for city and township
+selection, then call GET `/api/delivery-providers?city=...&townshipId=...`, display
+returned MMK fees, and clear provider selection when city or township changes.
+Submit destinationCity/deliveryProviderId together with all existing required fields
+(including operatorId), and display the server-confirmed deliveryFee. Never submit a
+client fee. Handle empty township coverage and 409 by refetching.
 
-No SME form or Rider screen was edited. No new statuses or manual fee approval
-workflow. Historical fee snapshots are immutable under catalog updates; provider
-names remain current relation values. There is no static national city catalog:
-Operator-configured valid city names define supported coverage.
+No new statuses or manual fee approval workflow. Historical fee snapshots are
+immutable under catalog updates; provider names remain current relation values.
+Supported city and township choices come from the delivery location catalog;
+provider coverage is configured separately by township.

@@ -269,13 +269,35 @@ export function findOperatorForProvider(providerId: string) {
   });
 }
 
-export function createOrder(data: OrderCreateRecord, validatePrice: (price: { fee: Prisma.Decimal; provider: { isActive: boolean } } | null) => Prisma.Decimal) {
+export function createOrder(data: OrderCreateRecord, validatePrice: (price: { fee: Prisma.Decimal; provider: { isActive: boolean }; townshipExists: boolean; townshipCovered: boolean } | null) => Prisma.Decimal) {
   return prisma.$transaction(async tx => {
     const price = await tx.deliveryCityPrice.findFirst({
-      where: { providerId: data.deliveryProviderId, city: data.destinationCity, isActive: true },
-      select: { fee: true, provider: { select: { isActive: true } } },
+      where: { providerId: data.deliveryProviderId, city: { is: { name: data.destinationCity } }, isActive: true },
+      select: {
+        fee: true,
+        provider: { select: { isActive: true } },
+        city: {
+          select: {
+            townships: {
+              where: { name: { equals: data.township, mode: "insensitive" } },
+              select: {
+                providerCoverage: {
+                  where: { providerId: data.deliveryProviderId },
+                  select: { providerId: true, fee: true },
+                },
+              },
+            },
+          },
+        },
+      },
     });
-    const deliveryFee = validatePrice(price);
+    const townshipCoverage = price?.city.townships[0]?.providerCoverage;
+    const deliveryFee = validatePrice(price ? {
+      fee: townshipCoverage?.[0]?.fee ?? price.fee,
+      provider: price.provider,
+      townshipExists: price.city.townships.length > 0,
+      townshipCovered: Boolean(townshipCoverage?.length),
+    } : null);
     return tx.parcelOrder.create({
       data: {
         destinationCity: data.destinationCity,

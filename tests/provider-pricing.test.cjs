@@ -13,7 +13,7 @@ const service = require('../dist/modules/orders/order.service');
 const providers = require('../dist/modules/providers/provider.service');
 const validation = require('../dist/modules/providers/provider.validation');
 const { createOrderSchema } = require('../dist/modules/orders/order.validation');
-const id = randomUUID(), owner = randomUUID(), operator = randomUUID();
+const id = randomUUID(), owner = randomUUID(), operator = randomUUID(), townshipId = randomUUID();
 auth.authenticate = async token => ({ id: owner, role: token });
 users.getProfile = async () => ({ id: owner, role: 'SME', fullName: 'Test Shop' });
 orders.findOperator = async () => ({ id: operator });
@@ -21,7 +21,7 @@ const input = () => ({ operatorId: operator, destinationCity: ' Yangon ', delive
 let fee = '3500.00', active = true, covered = true, failures = 0, writes = [];
 orders.createOrder = async (data, validate) => {
   if (failures-- > 0) throw { code: 'P2034' };
-  const deliveryFee = validate(covered ? { fee: new Prisma.Decimal(fee), provider: { isActive: active } } : null);
+  const deliveryFee = validate(covered ? { fee: new Prisma.Decimal(fee), provider: { isActive: active }, townshipExists: true, townshipCovered: true } : null);
   const row = { ...data, id: randomUUID(), deliveryFee, deliveryProvider: { id, name: 'Test Express' }, parcelWeightKg: new Prisma.Decimal(data.parcelWeightKg), codAmount: new Prisma.Decimal(data.codAmount), status: 'CREATED', currency: 'MMK', createdAt: new Date(), updatedAt: new Date() };
   writes.push(row); return row;
 };
@@ -29,6 +29,9 @@ after(async () => prisma.$disconnect());
 test('city normalization and decimal boundaries reject malformed input and overrides', () => {
   assert.equal(validation.citySchema.parse('  YANGON  '), 'yangon');
   assert.equal(validation.citySchema.parse('Nay   Pyi Taw'), 'nay pyi taw');
+  assert.deepEqual(validation.providerQuerySchema.parse({ city: ' Yangon ', townshipId }), { city: 'yangon', townshipId });
+  assert.equal(validation.providerQuerySchema.safeParse({ city: 'yangon' }).success, false);
+  assert.equal(validation.providerQuerySchema.safeParse({ city: 'yangon', townshipId: 'invalid' }).success, false);
   for (const bad of ['', '123', 'a/b']) assert.equal(validation.citySchema.safeParse(bad).success, false);
   for (const fee of ['-1', '1.001', '10000000000', '1e2', 'NaN']) assert.equal(validation.priceSchema.safeParse({ fee }).success, false);
   assert.equal(validation.priceSchema.parse({ fee: '9999999999.99' }).fee, '9999999999.99');
@@ -63,6 +66,30 @@ test('inactive provider and unsupported city reject creation before writes', asy
   await assert.rejects(() => service.createOrder(owner, createOrderSchema.parse(input())), e => e.code === 'PROVIDER_CITY_UNAVAILABLE');
   assert.equal(writes.length, count); covered = true;
 });
+test('a township must belong to the selected destination city', async () => {
+  const originalCreateOrder = orders.createOrder;
+  orders.createOrder = async (data, validate) => {
+    validate({ fee: new Prisma.Decimal(fee), provider: { isActive: true }, townshipExists: false, townshipCovered: false });
+    throw new Error('Expected township validation to reject the order.');
+  };
+  await assert.rejects(
+    () => service.createOrder(owner, createOrderSchema.parse(input())),
+    error => error.code === 'TOWNSHIP_CITY_MISMATCH',
+  );
+  orders.createOrder = originalCreateOrder;
+});
+test('a provider without coverage for the selected township cannot create an order', async () => {
+  const originalCreateOrder = orders.createOrder;
+  orders.createOrder = async (_data, validate) => {
+    validate({ fee: new Prisma.Decimal(fee), provider: { isActive: true }, townshipExists: true, townshipCovered: false });
+    throw new Error('Expected township coverage validation to reject the order.');
+  };
+  await assert.rejects(
+    () => service.createOrder(owner, createOrderSchema.parse(input())),
+    error => error.code === 'PROVIDER_TOWNSHIP_UNAVAILABLE',
+  );
+  orders.createOrder = originalCreateOrder;
+});
 test('serialization conflicts retry from current price with a bounded conflict response', async () => {
   const { isTransactionConflict } = require('../dist/lib/errors/transaction-conflict');
   assert.equal(isTransactionConflict({ name: 'DriverAdapterError', cause: { kind: 'TransactionWriteConflict' } }), true);
@@ -74,9 +101,17 @@ test('serialization conflicts retry from current price with a bounded conflict r
   failures = 0;
 });
 test('SME discovery has safe fields, distinct provider fees and a real empty state', async () => {
-  repo.available = async city => city === 'yangon' ? [{ id, name: 'One', cityPrices: [{ fee: new Prisma.Decimal('3500') }] }, { id: randomUUID(), name: 'Two', cityPrices: [{ fee: new Prisma.Decimal('4000.25') }] }] : [];
-  const result = await providers.available({ id: owner, role: 'SME' }, 'yangon');
-  assert.deepEqual(result.providers.map(p => p.deliveryFee), ['3500.00', '4000.25']);
+  let lookup;
+  repo.available = async (city, requestedTownship) => {
+    lookup = { city, townshipId: requestedTownship };
+    return city === 'yangon' ? [
+      { id, name: 'One', cityPrices: [{ fee: new Prisma.Decimal('3500') }], townshipCoverage: [{ fee: new Prisma.Decimal('3700.25') }] },
+      { id: randomUUID(), name: 'Two', cityPrices: [{ fee: new Prisma.Decimal('4000.25') }], townshipCoverage: [{ fee: null }] },
+    ] : [];
+  };
+  const result = await providers.available({ id: owner, role: 'SME' }, 'yangon', townshipId);
+  assert.deepEqual(lookup, { city: 'yangon', townshipId });
+  assert.deepEqual(result.providers.map(p => p.deliveryFee), ['3700.25', '4000.25']);
   assert.deepEqual(Object.keys(result.providers[0]).sort(), ['currency', 'deliveryFee', 'id', 'name']);
-  assert.deepEqual((await providers.available({ id: owner, role: 'SME' }, 'unknown')).providers, []);
+  assert.deepEqual((await providers.available({ id: owner, role: 'SME' }, 'unknown', townshipId)).providers, []);
 });

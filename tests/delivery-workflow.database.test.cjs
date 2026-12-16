@@ -49,7 +49,14 @@ test('full delivery workflow on the explicitly confirmed development database', 
     assert.equal(constraints.length, 3);
     const rls = await prisma.$queryRaw`SELECT relrowsecurity FROM pg_class WHERE oid = 'public.rider_assignments'::regclass`;
     assert.equal(rls[0].relrowsecurity, true);
-    await prisma.deliveryProvider.create({ data: { id: providerId, name: `Workflow fixture ${providerId}`, cityPrices: { create: { city: "yangon", fee: "3500" } } } });
+    const city = await prisma.deliveryCity.upsert({ where: { name: "yangon" }, create: { name: "yangon" }, update: {} });
+    const township = await prisma.deliveryTownship.upsert({
+      where: { cityId_name: { cityId: city.id, name: "Tamwe" } },
+      create: { cityId: city.id, name: "Tamwe" },
+      update: {},
+    });
+    await prisma.deliveryProvider.create({ data: { id: providerId, name: `Workflow fixture ${providerId}`, cityPrices: { create: { cityId: city.id, fee: "3500" } } } });
+    await prisma.deliveryTownshipProvider.create({ data: { townshipId: township.id, providerId } });
     await prisma.profile.updateMany({ where: { id: { in: [ids.OPERATOR, ids.RIDER, ids.OTHER, ids.INELIGIBLE] } }, data: { providerId } });
     const created = await call('POST', '/api/orders', 'SME', { deliveryProviderId: providerId, destinationCity: "Yangon", operatorId: ids.OPERATOR, recipientName: 'Fictional Workflow Recipient', phoneNumber: '09999999999', township: 'Tamwe', deliveryAddress: 'Fictional workflow test address', senderName: 'Fictional Workflow Shop', parcelWeight: 1, codAmount: '25000.50' });
     assert.equal(created.status, 201); const orderId = created.body.data.id; orders.push(orderId);
@@ -135,6 +142,7 @@ test('full delivery workflow on the explicitly confirmed development database', 
     await prisma.orderStatusEvent.deleteMany({ where: { orderId: { in: createdIds } } });
     await prisma.riderAssignment.deleteMany({ where: { orderId: { in: createdIds } } });
     await prisma.parcelOrder.deleteMany({ where: { id: { in: createdIds }, ownerId: ids.SME } });
+    await prisma.deliveryTownshipProvider.deleteMany({ where: { providerId } });
     await prisma.deliveryCityPrice.deleteMany({ where: { providerId } });
     await prisma.profile.updateMany({ where: { id: { in: Object.values(ids) }, providerId }, data: { providerId: null } });
     await prisma.deliveryProvider.deleteMany({ where: { id: providerId } });

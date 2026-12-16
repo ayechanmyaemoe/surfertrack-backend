@@ -12,5 +12,9 @@ export type DeliveryServiceCatalog = {
 };
 
 export type DeliveryCityList = {
-  cities: string[];
+  cities: {
+    id: string;
+    name: string;
+    townships: { id: string; name: string }[];
+  }[];
 };

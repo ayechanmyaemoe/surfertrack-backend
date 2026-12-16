@@ -14,7 +14,7 @@ export const createdPricingFields = {
   deliveryFee: { ...pricingFields.deliveryFee, nullable: false },
 };
 const uuid = { type: "string", format: "uuid" };
-const fee = { type: "string", pattern: "^[0-9]+\\.[0-9]{2}$", example: "3500.00" };
+const fee = { type: "string", pattern: "^[0-9]+\\.[0-9]{2}$", example: "3500.00", description: "Township-specific final fee; falls back to the city base price when no override is set." };
 const timestamps = { createdAt: { type: "string", format: "date-time" }, updatedAt: { type: "string", format: "date-time" } };
 export const providerSchemas = {
   CreateCityPriceInput: { ...inputSchema(createCityPriceSchema), description: "City and fee required. Fee is a nonnegative MMK decimal string (preferred) or JSON number, maximum 9999999999.99, at most two fractional digits. isActive defaults to true. providerId is rejected." },
@@ -36,9 +36,12 @@ const membershipErrors = { ...readErrors, ...errorResponses([409], {
 const mutationErrors = { ...membershipErrors, 409: response("PROVIDER_MEMBERSHIP_REQUIRED: membership is missing. CITY_PRICE_CONFLICT: pricing already exists for the normalized city. PRICING_CONFLICT: concurrent membership/pricing change; refresh before retrying.", ref("Error")) };
 const common = { tags: ["Delivery Providers"], security: bearerSecurity };
 export const providerPaths = {
-  "/api/delivery-providers": { get: { ...common, operationId: "availableDeliveryProviders", summary: "SME: find active providers for a city",
-    description: "SME only. Trims, NFC normalizes, collapses spaces and lowercases city names. Only active providers with active matching city pricing are returned. A valid city without coverage returns providers: []. Operator-configured prices define supported cities. No demo fallback.",
-    parameters: [{ in: "query", name: "city", required: true, schema: inputSchema(citySchema) }], responses: { ...readErrors, 200: response("Eligible providers (empty array when no coverage)", successSchema(ref("AvailableProviders")), { success: true, data: { city: "yangon", providers: [] } }) },
+  "/api/delivery-providers": { get: { ...common, operationId: "availableDeliveryProviders", summary: "SME: find active providers for a township",
+    description: "SME only. Trims, NFC normalizes, collapses spaces and lowercases city names. Only active providers with active city pricing and explicit coverage for townshipId are returned. deliveryFee uses the township-specific final fee when set, otherwise the city base price. townshipId must belong to city. A valid location without coverage returns providers: []. No demo fallback.",
+    parameters: [
+      { in: "query", name: "city", required: true, schema: inputSchema(citySchema) },
+      { in: "query", name: "townshipId", required: true, schema: uuid, description: "Township id from GET /api/delivery/cities." },
+    ], responses: { ...readErrors, 200: response("Eligible providers (empty array when no township coverage)", successSchema(ref("AvailableProviders")), { success: true, data: { city: "yangon", providers: [] } }) },
   } },
   "/api/operator/my-provider": { get: { ...common, operationId: "myDeliveryProvider", summary: "OPERATOR: read my provider and city prices",
     description: "Resolves membership from the authenticated Operator's persisted Profile.providerId. Returns provider:null when unconfigured. Membership is provisioned through the controlled development CLI operator:assign-provider with explicit Operator and Provider IDs; there is no public membership-assignment endpoint. Ordinary profile PATCH cannot change membership. Provider name/state are read-only. Provider seeding is a separate development CLI (seed:providers), not an Operator API.",

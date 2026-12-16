@@ -94,6 +94,8 @@ export async function createOrder(ownerId: string, input: CreateOrderInput): Pro
         deliveryInstructions,
       }, price => {
         if (!price || !price.provider.isActive) throw new AppError(409, "PROVIDER_CITY_UNAVAILABLE", "An active provider price for this city is required. Refresh providers and select again.");
+        if (!price.townshipExists) throw new AppError(400, "TOWNSHIP_CITY_MISMATCH", "Select a township that belongs to the destination city.");
+        if (!price.townshipCovered) throw new AppError(409, "PROVIDER_TOWNSHIP_UNAVAILABLE", "The selected provider does not cover this township. Select another provider.");
         return price.fee;
       });
       return serialize(order, operator.id, qrImageDataUrl);

@@ -51,7 +51,7 @@ account email and read-only provider name. No provider selector or provider crea
 - GET `/api/operator/my-provider/city-prices`
 - POST `/api/operator/my-provider/city-prices`
 - PATCH `/api/operator/my-provider/city-prices/:priceId`
-- GET `/api/delivery-providers?city=...` (SME discovery unchanged)
+- GET `/api/delivery-providers?city=...&townshipId=...` (SME discovery filters by provider coverage for that township)
 
 Old Operator catalog endpoints are removed from both routing and Swagger.
 See [DELIVERY_PROVIDER_PRICING_API.md](DELIVERY_PROVIDER_PRICING_API.md) for exact bodies,
