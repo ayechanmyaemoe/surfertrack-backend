@@ -187,7 +187,7 @@ export const orderSchemas = {
         properties: {
           id: { type: "string", format: "uuid" },
           fullName: { type: "string", nullable: true },
-          role: { type: "string", enum: ["SME", "OPERATOR", "RIDER"] },
+          role: { type: "string", enum: ["SME", "OPERATOR", "RIDER", "ADMIN"] },
         },
       },
     },

@@ -37,6 +37,7 @@ test('Swagger HTML, assets and valid JSON document are served', async () => {
   assert.equal(spec.openapi, '3.0.3');
   const operations = Object.entries(spec.paths).flatMap(([path, methods]) => Object.keys(methods).map(method => `${method} ${path}`));
   assert.deepEqual(operations.sort(), [
+    'post /api/admin/management',
     'get /api/delivery-providers', 'get /api/operator/my-provider', 'get /api/operator/my-provider/city-prices',
     'post /api/operator/my-provider/city-prices', 'patch /api/operator/my-provider/city-prices/{priceId}',
     'post /api/auth/register', 'post /api/auth/login', 'post /api/auth/refresh',
@@ -65,10 +66,13 @@ test('Swagger HTML, assets and valid JSON document are served', async () => {
     assert.deepEqual(spec.paths[path].post.security, []);
   }
   assert.deepEqual(spec.paths['/api/auth/logout'].post.security, [{ bearerAuth: [] }]);
+  assert.deepEqual(spec.paths['/api/admin/management'].post.security, [{ bearerAuth: [] }]);
+  const { adminManagementSchema } = require('../dist/modules/admin/admin.validation');
   for (const method of ['get', 'patch']) assert.deepEqual(spec.paths['/api/users/me'][method].security, [{ bearerAuth: [] }]);
   const { registerSchema, loginSchema, refreshSchema, verifyEmailSchema, emailRequestSchema, resetPasswordSchema } = require('../dist/modules/auth/auth.validation');
   const { profileUpdateSchema } = require('../dist/modules/users/user.validation');
   const { z } = require('zod');
+  assert.deepEqual(spec.components.schemas.AdminManagementInput, z.toJSONSchema(adminManagementSchema, { target: 'openapi-3.0', io: 'input' }));
   for (const [name, schema] of [['RegisterInput', registerSchema], ['LoginInput', loginSchema], ['RefreshInput', refreshSchema], ['VerifyEmailInput', verifyEmailSchema], ['EmailRequestInput', emailRequestSchema], ['ResetPasswordInput', resetPasswordSchema]]) {
     assert.deepEqual(spec.components.schemas[name], z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'input' }));
   }

@@ -13,6 +13,9 @@ const service = require('../dist/modules/orders/order.service');
 const providers = require('../dist/modules/providers/provider.service');
 const validation = require('../dist/modules/providers/provider.validation');
 const { createOrderSchema } = require('../dist/modules/orders/order.validation');
+const actualFindOperator = orders.findOperator;
+const actualFindOperatorForProvider = orders.findOperatorForProvider;
+const actualCreateOrder = orders.createOrder;
 const id = randomUUID(), owner = randomUUID(), operator = randomUUID(), townshipId = randomUUID();
 auth.authenticate = async token => ({ id: owner, role: token });
 users.getProfile = async () => ({ id: owner, role: 'SME', fullName: 'Test Shop' });
@@ -99,6 +102,80 @@ test('serialization conflicts retry from current price with a bounded conflict r
   failures = 5;
   await assert.rejects(() => service.createOrder(owner, createOrderSchema.parse(input())), e => e.code === 'PRICING_CONFLICT');
   failures = 0;
+});
+test('provider discovery requires an assigned operator profile', async () => {
+  let query;
+  const findMany = prisma.deliveryProvider.findMany;
+  prisma.deliveryProvider.findMany = async args => {
+    query = args;
+    return [];
+  };
+  try {
+    assert.deepEqual(await repo.available('yangon', townshipId), []);
+    assert.deepEqual(query.where.operators, {
+      some: {
+        role: 'OPERATOR',
+        deactivatedAt: null,
+        account: { is: { emailVerifiedAt: { not: null }, isSuspended: false } },
+      },
+    });
+  } finally {
+    prisma.deliveryProvider.findMany = findMany;
+  }
+});
+test('order assignment looks up only verified, active, non-suspended Operators', async () => {
+  const findFirst = prisma.profile.findFirst;
+  const calls = [];
+  prisma.profile.findFirst = async args => { calls.push(args); return null; };
+  try {
+    await actualFindOperator(operator, id);
+    await actualFindOperatorForProvider(id);
+    const eligibility = {
+      deactivatedAt: null,
+      account: { is: { emailVerifiedAt: { not: null }, isSuspended: false } },
+    };
+    assert.deepEqual(calls[0].where, { id: operator, role: 'OPERATOR', providerId: id, ...eligibility });
+    assert.deepEqual(calls[1].where, { role: 'OPERATOR', providerId: id, ...eligibility });
+  } finally {
+    prisma.profile.findFirst = findFirst;
+  }
+});
+test('order creation revalidates Operator eligibility inside its transaction', async () => {
+  const originalTransaction = prisma.$transaction;
+  let where;
+  const tx = {
+    profile: { findFirst: async args => { where = args.where; return null; } },
+  };
+  prisma.$transaction = async work => work(tx);
+  try {
+    await assert.rejects(
+      () => actualCreateOrder({
+        orderCode: 'test',
+        qrIdentifier: 'test',
+        ownerId: owner,
+        destinationCity: 'yangon',
+        deliveryProviderId: id,
+        operatorId: operator,
+        recipientName: 'Recipient',
+        phoneNumber: '09999999999',
+        township: 'Tamwe',
+        deliveryAddress: 'Address',
+        parcelWeightKg: 1,
+        codAmount: '0',
+        senderName: 'Shop',
+        deliveryInstructions: null,
+      }, () => new Prisma.Decimal('3500'), eligible => {
+        if (!eligible) throw Object.assign(new Error('Operator is not available.'), { code: 'OPERATOR_NOT_AVAILABLE' });
+      }),
+      error => error.code === 'OPERATOR_NOT_AVAILABLE',
+    );
+    assert.equal(where.id, operator);
+    assert.equal(where.role, 'OPERATOR');
+    assert.equal(where.providerId, id);
+    assert.deepEqual(where.account, { is: { emailVerifiedAt: { not: null }, isSuspended: false } });
+  } finally {
+    prisma.$transaction = originalTransaction;
+  }
 });
 test('SME discovery has safe fields, distinct provider fees and a real empty state', async () => {
   let lookup;

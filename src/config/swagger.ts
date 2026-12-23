@@ -15,6 +15,7 @@ import { warehousePaths, warehouseSchemas } from "../modules/operator/warehouse/
 import { incidentPaths, incidentSchemas } from "../modules/incidents/incident.openapi";
 import { reportPaths, reportSchemas } from "../modules/operator/reports/report.openapi";
 import { errorSchema, response } from "../lib/openapi";
+import { adminPaths, adminSchemas } from "../modules/admin/admin.openapi";
 
 export const openApiDocument = {
   openapi: "3.0.3",
@@ -23,6 +24,7 @@ export const openApiDocument = {
   tags: [
     { name: "Authentication" },
     { name: "Users" },
+    { name: "Admin", description: "Admin-only Provider and account management." },
     { name: "Orders" },
     { name: "SME" },
     { name: "Operator" },
@@ -38,7 +40,7 @@ export const openApiDocument = {
   ],
   components: {
     securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Enter only the opaque access token, without the Bearer prefix. This is not a JWT." } },
-    schemas: { Error: errorSchema, ...providerSchemas, ...authSchemas, ...userSchemas, ...orderSchemas, ...riderSchemas, ...operatorSchemas, ...assignmentSchemas, ...warehouseSchemas, ...riderManagementSchemas, ...riderProfileSchemas, ...incidentSchemas, ...deliverySchemas, ...reportSchemas },
+    schemas: { Error: errorSchema, ...providerSchemas, ...authSchemas, ...userSchemas, ...orderSchemas, ...riderSchemas, ...operatorSchemas, ...assignmentSchemas, ...warehouseSchemas, ...riderManagementSchemas, ...riderProfileSchemas, ...incidentSchemas, ...deliverySchemas, ...reportSchemas, ...adminSchemas },
   },
   paths: {
     ...authPaths, ...userPaths, ...orderPaths, ...riderPaths, ...deliveryPaths, ...operatorPaths, ...assignmentPaths, ...warehousePaths, ...reportPaths,
@@ -46,6 +48,7 @@ export const openApiDocument = {
     ...riderManagementPaths,
     ...riderProfilePaths,
     ...incidentPaths,
+    ...adminPaths,
     "/health": { get: {
       operationId: "health", tags: ["Health"], summary: "Check server health",
       description: "Returns process availability; does not check the database.", security: [],

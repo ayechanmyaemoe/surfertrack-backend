@@ -39,6 +39,7 @@ export async function login(input: { email: string; password: string }) {
   const account = await repository.findAccount(input.email.toLowerCase());
   const valid = await verifyPassword(input.password, account?.passwordHash ?? await dummyHash);
   if (!account || !valid) throw new AppError(401, "LOGIN_FAILED", "Invalid email or password.");
+  if (account.isSuspended) throw new AppError(403, "ACCOUNT_SUSPENDED", "This account is suspended. Contact an administrator.");
   if (!account.emailVerifiedAt) throw new AppError(403, "EMAIL_NOT_VERIFIED", "Verify your email before logging in.");
   if (account.profile.role === "RIDER" && account.profile.deactivatedAt) {
     throw new AppError(403, "ACCOUNT_DEACTIVATED", "This Rider account is inactive. Contact your Operator.");
@@ -48,7 +49,7 @@ export async function login(input: { email: string; password: string }) {
 export async function authenticate(accessToken: string) {
   if (!/^[A-Za-z0-9_-]{43}$/.test(accessToken)) throw new AppError(401, "UNAUTHORIZED", "Invalid or expired access token.");
   const session = await repository.findSession(digest(accessToken));
-  if (!session || session.accessExpiresAt <= new Date() || !session.account.emailVerifiedAt
+  if (!session || session.accessExpiresAt <= new Date() || session.account.isSuspended || !session.account.emailVerifiedAt
     || (session.account.profile.role === "RIDER" && session.account.profile.deactivatedAt)) {
     throw new AppError(401, "UNAUTHORIZED", "Invalid or expired access token.");
   }

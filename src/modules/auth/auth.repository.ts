@@ -26,7 +26,7 @@ export function createSession(
     });
     // Prevent a login checked before a concurrent password reset or deactivation
     // from creating a stale session.
-    if (!account?.emailVerifiedAt || account.passwordHash !== passwordHash
+    if (!account?.emailVerifiedAt || account.isSuspended || account.passwordHash !== passwordHash
       || (account.profile.role === "RIDER" && account.profile.deactivatedAt))
       return null;
     return tx.authSession.create({ data });
@@ -53,7 +53,7 @@ export function rotateSession(
       where: { id: current.accountId },
       include: { profile: true },
     });
-    if (!account?.emailVerifiedAt || (account.profile.role === "RIDER" && account.profile.deactivatedAt)) return null;
+    if (!account?.emailVerifiedAt || account.isSuspended || (account.profile.role === "RIDER" && account.profile.deactivatedAt)) return null;
     const result = await tx.authSession.updateMany({
       where: {
         id: current.id,

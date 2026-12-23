@@ -10,6 +10,7 @@ import { riderProfileRouter } from "./modules/riders/profile/rider-profile.route
 import { operatorAssignmentRouter, riderDeliveryRouter } from "./modules/assignments/assignment.router";
 import { operatorIncidentRouter, riderIncidentRouter } from "./modules/incidents/incident.router";
 import { deliveryRouter } from "./modules/delivery/delivery.router";
+import { adminRouter } from "./modules/admin/admin.router";
 import { errorHandler } from "./middleware/error-handler";
 import { notFound } from "./middleware/not-found";
 import { corsMiddleware, jsonBodyParser } from "./middleware/request";
@@ -27,6 +28,7 @@ app.get("/health", (_request, response) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/admin", adminRouter);
 app.use("/api/users", userRouter);
 app.use("/api/sme", smeRouter);
 app.use("/api/orders", orderRouter);

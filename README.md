@@ -13,6 +13,29 @@ npm run db:migrate
 npm run dev
 ```
 
+## Admin console
+
+Apply migrations before starting the API. Create the first Admin account through
+the one-time CLI bootstrap; public registration cannot create privileged roles:
+
+```powershell
+$env:ADMIN_EMAIL = "admin@example.com"
+$securePassword = Read-Host "Enter a unique password (16+ characters)" -AsSecureString
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $securePassword).Password
+npm run admin:create
+Remove-Variable securePassword
+Remove-Item Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
+```
+
+Run this from `backend` against the intended database. The email is marked
+verified at creation, the password is stored as a scrypt hash, and an existing
+email is never promoted or overwritten. Keep credentials out of source control,
+logs, and shared shell history. Admins sign in through `/login`; the Admin console
+supports Provider management, Operator assignment, searchable and paginated
+account listings, and suspending/reactivating non-Admin accounts. Suspensions
+revoke active sessions.
+Role changes and permanent account deletion are intentionally unavailable.
+
 ## Swagger UI
 
 - UI: [http://localhost:4000/api/docs](http://localhost:4000/api/docs)

@@ -256,21 +256,47 @@ export function updateOrderStatus(data: OrderStatusUpdateRecord) {
 
 export function findOperator(id: string, providerId: string) {
   return prisma.profile.findFirst({
-    where: { id, role: "OPERATOR", providerId },
+    where: {
+      id,
+      role: "OPERATOR",
+      providerId,
+      deactivatedAt: null,
+      account: { is: { emailVerifiedAt: { not: null }, isSuspended: false } },
+    },
     select: { id: true },
   });
 }
 
 export function findOperatorForProvider(providerId: string) {
   return prisma.profile.findFirst({
-    where: { role: "OPERATOR", providerId },
+    where: {
+      role: "OPERATOR",
+      providerId,
+      deactivatedAt: null,
+      account: { is: { emailVerifiedAt: { not: null }, isSuspended: false } },
+    },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { id: true },
   });
 }
 
-export function createOrder(data: OrderCreateRecord, validatePrice: (price: { fee: Prisma.Decimal; provider: { isActive: boolean }; townshipExists: boolean; townshipCovered: boolean } | null) => Prisma.Decimal) {
+export function createOrder(
+  data: OrderCreateRecord,
+  validatePrice: (price: { fee: Prisma.Decimal; provider: { isActive: boolean }; townshipExists: boolean; townshipCovered: boolean } | null) => Prisma.Decimal,
+  validateOperator: (operator: { id: string } | null) => void,
+) {
   return prisma.$transaction(async tx => {
+    const operator = await tx.profile.findFirst({
+      where: {
+        id: data.operatorId,
+        role: "OPERATOR",
+        providerId: data.deliveryProviderId,
+        deactivatedAt: null,
+        account: { is: { emailVerifiedAt: { not: null }, isSuspended: false } },
+      },
+      select: { id: true },
+    });
+    validateOperator(operator);
     const price = await tx.deliveryCityPrice.findFirst({
       where: { providerId: data.deliveryProviderId, city: { is: { name: data.destinationCity } }, isActive: true },
       select: {

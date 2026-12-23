@@ -4,10 +4,11 @@ import { bearerSecurity, errorResponses, inputSchema, ref, requestBody, response
 
 const credentialsExample = { email: "user@example.com", password: "example-password-only" };
 const loginForbidden = {
-  description: "EMAIL_NOT_VERIFIED: verify the email before logging in. ACCOUNT_DEACTIVATED: the Rider was operationally deactivated by an Operator.",
+  description: "EMAIL_NOT_VERIFIED: verify the email before logging in. ACCOUNT_DEACTIVATED: the Rider was operationally deactivated by an Operator. ACCOUNT_SUSPENDED: an Admin suspended the account.",
   content: { "application/json": { schema: ref("Error"), examples: {
     emailNotVerified: { summary: "Email not verified", value: { success: false, error: { code: "EMAIL_NOT_VERIFIED", message: "Verify your email before logging in." } } },
     accountDeactivated: { summary: "Operationally deactivated Rider", value: { success: false, error: { code: "ACCOUNT_DEACTIVATED", message: "This Rider account is inactive. Contact your Operator." } } },
+    accountSuspended: { summary: "Suspended account", value: { success: false, error: { code: "ACCOUNT_SUSPENDED", message: "This account is suspended. Contact an administrator." } } },
   } } },
 };
 const loginResponses = {
@@ -75,7 +76,7 @@ export const authPaths = {
   } },
   "/api/auth/login": { post: {
     operationId: "login", tags: ["Authentication"], summary: "Log in",
-    description: "Verifies credentials and requires a verified email before creating an independent session. Operationally deactivated Rider accounts are rejected until an Operator reactivates them. Passwords are case sensitive. Returns the same error for an unknown email or incorrect password.",
+    description: "Verifies credentials and requires a verified email and non-suspended account before creating an independent session. Operationally deactivated Rider accounts are rejected until an Operator reactivates them. Passwords are case sensitive. Returns the same error for an unknown email or incorrect password.",
     security: [], requestBody: requestBody(ref("LoginInput"), credentialsExample),
     responses: { 200: response("Session created", successSchema(ref("Session")), { success: true, data: sessionExample }), ...loginResponses },
   } },

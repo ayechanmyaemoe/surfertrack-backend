@@ -16,9 +16,9 @@ repo.createAccount=async(email,passwordHash)=>{
  accounts.set(email,a);return a;
 };
 repo.findAccount=async email=>accounts.get(email)||null;
-repo.createSession=async data=>{const s={id:randomUUID(),...data};sessions.set(s.id,s);return s;};
+repo.createSession=async data=>{const account=[...accounts.values()].find(a=>a.id===data.accountId);if(!account||account.isSuspended)return null;const s={id:randomUUID(),...data};sessions.set(s.id,s);return s;};
 repo.findSession=async hash=>{const s=[...sessions.values()].find(s=>s.accessHash===hash);return s?{...s,account:[...accounts.values()].find(a=>a.id===s.accountId)}:null;};
-repo.rotateSession=async(hash,data)=>{const s=[...sessions.values()].find(s=>s.refreshHash===hash&&s.refreshExpiresAt>new Date());if(!s)return null;Object.assign(s,data);return [...accounts.values()].find(a=>a.id===s.accountId);};
+repo.rotateSession=async(hash,data)=>{const s=[...sessions.values()].find(s=>s.refreshHash===hash&&s.refreshExpiresAt>new Date());if(!s)return null;const account=[...accounts.values()].find(a=>a.id===s.accountId);if(!account||account.isSuspended)return null;Object.assign(s,data);return account;};
 repo.revokeSession=async hash=>{for(const [id,s]of sessions)if(s.accessHash===hash)sessions.delete(id);};
 users.findProfile=async id=>[...accounts.values()].find(a=>a.id===id)?.profile;
 users.updateProfile=async(id,data)=>Object.assign([...accounts.values()].find(a=>a.id===id).profile,data);
@@ -82,6 +82,22 @@ test('operational deactivation blocks an existing session and future Rider login
  assert.equal(blocked.status, 403); assert.equal(blocked.body.error.code, 'ACCOUNT_DEACTIVATED');
  accounts.get(email).profile.deactivatedAt = null;
  assert.equal((await request('/api/auth/login', { email, password })).status, 200);
+});
+test('Admin suspension blocks existing sessions, future login and refresh', async () => {
+ const { hashPassword } = require('../dist/modules/auth/auth.password');
+ const id = randomUUID(), email = `suspended-account-${id}@example.test`, password = 'suspension-test-password';
+ accounts.set(email, { id, email, passwordHash: await hashPassword(password), emailVerifiedAt: new Date(), isSuspended: false,
+   profile: { id, role: 'SME', fullName: 'Test Seller', phone: null } });
+ const login = await request('/api/auth/login', { email, password });
+ assert.equal(login.status, 200);
+ const tokens = login.body.data;
+ assert.equal((await request('/api/users/me', undefined, tokens.accessToken, 'GET')).status, 200);
+ accounts.get(email).isSuspended = true;
+ assert.equal((await request('/api/users/me', undefined, tokens.accessToken, 'GET')).status, 401);
+ const blockedLogin = await request('/api/auth/login', { email, password });
+ assert.equal(blockedLogin.status, 403);
+ assert.equal(blockedLogin.body.error.code, 'ACCOUNT_SUSPENDED');
+ assert.equal((await request('/api/auth/refresh', { refreshToken: tokens.refreshToken })).status, 401);
 });
 test('existing verified Operator without provider membership can still log in', async () => {
  const { hashPassword } = require('../dist/modules/auth/auth.password');

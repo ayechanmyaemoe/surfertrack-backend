@@ -15,7 +15,7 @@ export const userSchemas = {
       id: { type: "string", format: "uuid" },
       fullName: { type: "string", nullable: true, maxLength: 120 },
       phone: { type: "string", nullable: true, maxLength: 32 },
-      role: { type: "string", enum: ["SME", "OPERATOR", "RIDER"] },
+      role: { type: "string", enum: ["SME", "OPERATOR", "RIDER", "ADMIN"] },
       createdAt: { type: "string", format: "date-time" }, updatedAt: { type: "string", format: "date-time" },
     },
   },

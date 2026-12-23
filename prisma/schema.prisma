@@ -12,6 +12,7 @@ enum Role {
   SME
   OPERATOR
   RIDER
+  ADMIN
 }
 
 // Profiles are created atomically with local accounts.
@@ -72,6 +73,7 @@ model Account {
   email String @unique @db.VarChar(254)
   passwordHash String @map("password_hash")
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  isSuspended Boolean @default(false) @map("is_suspended")
   profile Profile @relation(fields: [id], references: [id], onDelete: Cascade)
   sessions AuthSession[]
   verificationToken EmailVerificationToken?

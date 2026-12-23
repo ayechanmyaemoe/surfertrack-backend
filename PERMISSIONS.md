@@ -1,10 +1,10 @@
-# ParcelOps AI — Role-Based Authorization & Order Lifecycle Rules
+# SURFERTrack — Role-Based Authorization & Order Lifecycle Rules
 
 ## 1. Mandatory Authorization Policy
 
-This section defines the approved authorization policy for ParcelOps AI.
+This section defines the approved authorization policy for SURFERTrack.
 
-All backend developers and AI coding agents MUST follow these rules when implementing or modifying SME, OPERATOR, RIDER, Orders, Warehouse, and Delivery modules.
+All backend developers and AI coding agents MUST follow these rules when implementing or modifying Admin, SME, OPERATOR, RIDER, Orders, Warehouse, and Delivery modules.
 
 Before changing order statuses, role permissions, assignment relationships, or related APIs, inspect this policy and the existing Prisma schema.
 
@@ -12,8 +12,9 @@ Never weaken authorization to make an endpoint work.
 
 ## 2. Application Roles
 
-The application has exactly three roles:
+The application has four roles:
 
+- `ADMIN` — system administration for Providers, Operator membership, account listings, and suspension/reactivation of non-Admin accounts
 - `SME` — Online shop owner
 - `OPERATOR` — Delivery operations manager
 - `RIDER` — Delivery personnel
@@ -21,6 +22,8 @@ The application has exactly three roles:
 All roles use the existing authentication system.
 
 Public registration creates `SME` accounts only.
+
+Admin accounts are created only through the controlled `admin:create` CLI using environment-supplied credentials. Admins cannot be created or promoted through public APIs. The Admin API cannot change roles, permanently delete accounts, or suspend Admin accounts.
 
 Operators are provisioned through a trusted administrative process.
 
@@ -30,24 +33,26 @@ Never allow users to select or modify their own roles.
 
 ## 3. Permission Matrix
 
-| Action | SME | OPERATOR | RIDER |
-|---|---|---|---|
-| Create order | Allowed | Denied | Denied |
-| View own orders | Allowed | Allowed through operational scope | Assigned only |
-| View incoming orders | Denied | Allowed | Denied |
-| Cancel own CREATED order | Allowed | Denied by default | Denied |
-| Receive parcel | Denied | Allowed | Denied |
-| Manage warehouse | Denied | Allowed | Denied |
-| Invite rider | Denied | Allowed | Denied |
-| Assign parcel to rider | Denied | Allowed | Denied |
-| View own assigned parcels | Denied | Allowed | Allowed |
-| Start delivery | Denied | Denied | Allowed for assigned parcels |
-| Mark parcel delivered | Denied | Denied | Allowed for assigned parcels |
-| Mark delivery failed | Denied | Exception workflow only | Allowed for assigned parcels |
-| Monitor operational deliveries | Denied | Allowed | Denied |
-| Change application roles | Denied | Denied | Denied |
+| Action | ADMIN | SME | OPERATOR | RIDER |
+|---|---|---|---|---|
+| Manage Providers and Operator membership | Allowed | Denied | Denied | Denied |
+| List accounts and suspend/reactivate non-Admins | Allowed | Denied | Denied | Denied |
+| Create order | Denied | Allowed | Denied | Denied |
+| View own orders | Denied | Allowed | Allowed through operational scope | Assigned only |
+| View incoming orders | Denied | Denied | Allowed | Denied |
+| Cancel own CREATED order | Denied | Allowed | Denied by default | Denied |
+| Receive parcel | Denied | Denied | Allowed | Denied |
+| Manage warehouse | Denied | Denied | Allowed | Denied |
+| Invite rider | Denied | Denied | Allowed | Denied |
+| Assign parcel to rider | Denied | Denied | Allowed | Denied |
+| View own assigned parcels | Denied | Denied | Allowed | Allowed |
+| Start delivery | Denied | Denied | Denied | Allowed for assigned parcels |
+| Mark parcel delivered | Denied | Denied | Denied | Allowed for assigned parcels |
+| Mark delivery failed | Denied | Denied | Exception workflow only | Allowed for assigned parcels |
+| Monitor operational deliveries | Denied | Denied | Allowed | Denied |
+| Change application roles | Denied | Denied | Denied | Denied |
 
-Operators must not automatically receive system-administrator privileges.
+Operators must not automatically receive system-administrator privileges. Admin access does not imply access to parcel contents or operational workflows.
 
 ## 4. Order Status Enum
 
