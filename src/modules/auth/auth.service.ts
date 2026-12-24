@@ -35,6 +35,11 @@ export async function register(input: { email: string; password: string }) {
   await deliverToken(account, "verification");
   return { confirmationRequired: true, message: "Check your email to verify your account before logging in." };
 }
+export async function verifyEmail(token: string) {
+  const account = await repository.consumeVerificationToken(tokenDigest(token));
+  if (!account) throw new AppError(400, "INVALID_VERIFICATION_TOKEN", "Invalid or expired verification token.");
+  return issue(account);
+}
 export async function login(input: { email: string; password: string }) {
   const account = await repository.findAccount(input.email.toLowerCase());
   const valid = await verifyPassword(input.password, account?.passwordHash ?? await dummyHash);

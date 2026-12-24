@@ -95,7 +95,7 @@ test('services are normalized by city and priced in MMK', async () => {
   });
   assert.deepEqual(lookups, [{ city: 'yangon', townshipId: townshipIds.bahan }]);
 });
-test('service lookup returns active providers mapped to the township, independent of operator membership', async () => {
+test('service lookup excludes providers without a verified, active Operator assigned', async () => {
   const { prisma } = require('../dist/config/prisma');
   const originalFindMany = prisma.deliveryProvider.findMany;
   let query;
@@ -105,7 +105,13 @@ test('service lookup returns active providers mapped to the township, independen
   };
   try {
     await findServicesForCity('yangon', townshipIds.bahan);
-    assert.equal(query.where.operators, undefined);
+    assert.deepEqual(query.where.operators, {
+      some: {
+        role: 'OPERATOR',
+        deactivatedAt: null,
+        account: { is: { emailVerifiedAt: { not: null }, isSuspended: false } },
+      },
+    });
     assert.deepEqual(query.where.cityPrices, {
       some: { city: { is: { name: 'yangon' } }, isActive: true },
     });

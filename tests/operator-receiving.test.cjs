@@ -22,7 +22,7 @@ function row(record, events) {
   return { id: record.id, ownerId: record.ownerId, orderCode: 'PODEAD000000000001',
     recipientName: 'FICTIONAL Recipient', phoneNumber: 'TEST-NOT-DIALABLE', township: 'Tamwe',
     deliveryAddress: 'FICTIONAL address', senderName: 'TEST Shop', deliveryInstructions: null,
-    parcelWeightKg: new Prisma.Decimal('1.25'), codAmount: new Prisma.Decimal('0'), currency: 'MMK', status: record.status,
+    parcelWeightKg: new Prisma.Decimal('1.25'), codAmount: new Prisma.Decimal('0'), paidAmount: new Prisma.Decimal('0'), currency: 'MMK', status: record.status,
     createdAt: new Date('2026-10-21T00:00:00Z'), updatedAt: new Date('2026-10-21T01:00:00Z'),
     owner: { id: record.ownerId, fullName: 'TEST Seller', phone: null }, operatorId, operator: { id: operatorId, fullName: 'TEST Operator', phone: null },
     statusEvents: events.map(event => ({ ...event, actor: { id: event.actorId, fullName: 'TEST Operator' } })),

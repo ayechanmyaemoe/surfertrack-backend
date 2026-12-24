@@ -73,7 +73,7 @@ function detailOrder(status) {
   return {
     id: '3d0f2b7c-8a51-4c62-9f10-5b6c7d8e9f00', orderCode: 'POAABBCCDDEEFF0011', ownerId: smeId, operatorId: null,
     recipientName: 'Aye Chan', phoneNumber: '09123456789', township: 'Hlaing', deliveryAddress: 'No. 12 Main Road',
-    parcelWeightKg: { toString: () => '2.5' }, codAmount: { toString: () => '15000' }, currency: 'MMK',
+    parcelWeightKg: { toString: () => '2.5' }, codAmount: { toString: () => '15000' }, paymentStatus: 'COD', paidAmount: { toString: () => '0' }, deliveryFee: null, currency: 'MMK',
     senderName: 'Example Shop', deliveryInstructions: null, status,
     createdAt: new Date('2026-10-20T08:30:00.000Z'), updatedAt: new Date('2026-10-20T08:30:00.000Z'),
     owner: { id: smeId, fullName: 'Shop Owner', phone: null }, operator: null,

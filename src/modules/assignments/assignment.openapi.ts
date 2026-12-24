@@ -8,12 +8,13 @@ const text = { type: "string" };
 const person = { type: "object", required: ["id", "fullName", "phone"], properties: {
   id: uuid, fullName: { ...text, nullable: true }, phone: { ...text, nullable: true },
 } };
-const order = { type: "object", required: [...pricingRequired, "id", "orderCode", "recipientName", "phoneNumber", "deliveryAddress", "township", "deliveryInstructions", "parcelWeight", "parcelWeightUnit", "codAmount", "currency", "status", "hasIncident"], properties: {
+const order = { type: "object", required: [...pricingRequired, "id", "orderCode", "recipientName", "phoneNumber", "deliveryAddress", "township", "deliveryInstructions", "parcelWeight", "parcelWeightUnit", "codAmount", "amountDueOnDelivery", "currency", "status", "hasIncident"], properties: {
   ...pricingFields,
   id: uuid, orderCode: text, recipientName: text, phoneNumber: text, deliveryAddress: text,
   township: text, deliveryInstructions: { ...text, nullable: true },
   parcelWeight: { ...text, description: "Decimal kilograms" }, parcelWeightUnit: { type: "string", enum: ["kg"] },
-  codAmount: { ...text, description: "Exact decimal string" }, currency: text,
+  codAmount: { ...text, description: "Order value before any advance payment" },
+  amountDueOnDelivery: { ...text, nullable: true, description: "Unpaid order balance plus delivery fee; null for historical orders without a delivery fee." }, currency: text,
   status: { type: "string", enum: Object.values(OrderStatus) },
   hasIncident: { type: "boolean", description: "Derived from persisted Rider incident records; true when the parcel has at least one report." },
 } };

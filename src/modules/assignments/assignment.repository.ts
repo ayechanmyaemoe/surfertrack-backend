@@ -10,7 +10,7 @@ const orderSelect = {
   ...pricingSelect,
   id: true, orderCode: true, recipientName: true, phoneNumber: true,
   deliveryAddress: true, township: true, deliveryInstructions: true,
-  parcelWeightKg: true, codAmount: true, currency: true, status: true,
+  parcelWeightKg: true, codAmount: true, paidAmount: true, currency: true, status: true,
   // hasIncident is derived from persisted records, never a mutable flag.
   incidents: { select: { id: true }, take: 1 },
 } as const;

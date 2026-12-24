@@ -10,7 +10,7 @@ const { Prisma } = require('../dist/generated/prisma/client');
 const owner = randomUUID(), id = randomUUID();
 let status = 'CREATED', writes = [];
 users.getProfile = async profileId => ({ id: profileId, role: 'SME' });
-const row = () => ({ id, ownerId: owner, operatorId: null, orderCode: 'PODEAD000000000001', recipientName: 'Fictional Recipient', phoneNumber: 'TEST-NOT-DIALABLE', township: 'Tamwe', deliveryAddress: 'Fictional address', senderName: 'Fictional Shop', parcelWeightKg: new Prisma.Decimal('1'), codAmount: new Prisma.Decimal('0'), currency: 'MMK', status, createdAt: new Date(), updatedAt: new Date(), deliveryInstructions: null, owner: { id: owner, fullName: 'Fictional SME', phone: null }, operator: null });
+const row = () => ({ id, ownerId: owner, operatorId: null, orderCode: 'PODEAD000000000001', recipientName: 'Fictional Recipient', phoneNumber: 'TEST-NOT-DIALABLE', township: 'Tamwe', deliveryAddress: 'Fictional address', senderName: 'Fictional Shop', parcelWeightKg: new Prisma.Decimal('1'), codAmount: new Prisma.Decimal('0'), paymentStatus: 'COD', paidAmount: new Prisma.Decimal('0'), deliveryFee: null, currency: 'MMK', status, createdAt: new Date(), updatedAt: new Date(), deliveryInstructions: null, owner: { id: owner, fullName: 'Fictional SME', phone: null }, operator: null });
 repository.findOrderForOwner = async ownerId => ownerId === owner ? row() : null;
 repository.updateOrderStatus = async input => { writes.push(input); status = input.status; return row(); };
 test('SME cannot execute any operational transition, including from CREATED', async () => {

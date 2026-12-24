@@ -42,9 +42,9 @@ const messageSchema = successSchema({ type: "object", required: ["message"], pro
 const emailPaths = {
   "/api/auth/verify-email": { post: {
     operationId: "verifyEmail", tags: ["Authentication"], summary: "Verify your email",
-    description: "Consumes a single-use 15-minute verification token from the frontend email link. Does not start a session. Token must be 43 base64url characters.", security: [],
+    description: "Consumes a single-use 15-minute verification token from the frontend email link and creates an authenticated session. Token must be 43 base64url characters. The frontend exchanges the returned tokens for HTTP-only session cookies.", security: [],
     requestBody: requestBody(ref("VerifyEmailInput"), { token: "EXAMPLE_VERIFICATION_TOKEN".padEnd(43, "_") }),
-    responses: { 200: response("Email verified", messageSchema, { success: true, data: { message: "Email verified. You can now log in." } }), ...errorResponses([400, 429, 500], { 400: ["INVALID_VERIFICATION_TOKEN", "Invalid or expired verification token. Malformed request bodies return VALIDATION_ERROR or INVALID_JSON."] }) },
+    responses: { 200: response("Email verified and session created", successSchema(ref("Session")), { success: true, data: sessionExample }), ...errorResponses([400, 401, 429, 500], { 400: ["INVALID_VERIFICATION_TOKEN", "Invalid or expired verification token. Malformed request bodies return VALIDATION_ERROR or INVALID_JSON."] }) },
   } },
   "/api/auth/resend-verification": { post: {
     operationId: "resendVerification", tags: ["Authentication"], summary: "Resend verification email",

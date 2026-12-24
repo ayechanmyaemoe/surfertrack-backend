@@ -8,7 +8,7 @@ export const orderSelect = {
   ...pricingSelect,
   id: true, orderCode: true, ownerId: true, operatorId: true, recipientName: true,
   phoneNumber: true, township: true, deliveryAddress: true, senderName: true,
-  parcelWeightKg: true, codAmount: true, currency: true, status: true,
+  parcelWeightKg: true, codAmount: true, paidAmount: true, currency: true, status: true,
   createdAt: true, updatedAt: true, deliveryInstructions: true,
   // Derived incident flag; never a stored boolean.
   incidents: { select: { id: true }, take: 1 },

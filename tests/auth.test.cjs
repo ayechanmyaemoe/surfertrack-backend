@@ -9,7 +9,7 @@ const accounts=new Map(), sessions=new Map(), tokensByHash=new Map();
 const emails=[];
 require("../dist/lib/email/email.service").sendAccountEmail=async(email,purpose,token)=>emails.push({email,purpose,token});
 repo.reserveEmailToken=async(accountId,purpose,tokenHash)=>{tokensByHash.set(tokenHash,accountId);return true;};
-repo.consumeVerificationToken=async hash=>{const id=tokensByHash.get(hash);if(!id)return false;tokensByHash.delete(hash);[...accounts.values()].find(a=>a.id===id).emailVerifiedAt=new Date();return true;};
+repo.consumeVerificationToken=async hash=>{const id=tokensByHash.get(hash);if(!id)return null;tokensByHash.delete(hash);const account=[...accounts.values()].find(a=>a.id===id);account.emailVerifiedAt=new Date();return account;};
 repo.createAccount=async(email,passwordHash)=>{
  if(accounts.has(email))throw {code:'P2002'};
  const id=randomUUID();const a={id,email,passwordHash,emailVerifiedAt:null,profile:{id,role:'SME',fullName:null,phone:null}};
@@ -37,7 +37,8 @@ test('registration, login, expiry, rotation and immediate logout',async()=>{
  assert.equal(registered.body.data.accessToken,undefined);assert.equal(sessions.size,0);
  assert.equal(accounts.get("user@example.com").profile.role,"SME");
  assert.equal((await request("/api/auth/login",credentials)).status,403);
- assert.equal((await request("/api/auth/verify-email",{token:emails[0].token})).status,200);
+ const verified=await request("/api/auth/verify-email",{token:emails[0].token});
+ assert.equal(verified.status,200);assert.ok(verified.body.data.accessToken);assert.ok(verified.body.data.refreshToken);
  const initialLogin=await request("/api/auth/login",credentials);const tokens=initialLogin.body.data;
  const account=accounts.get('user@example.com');assert.notEqual(account.passwordHash,credentials.password);
  assert.ok(!JSON.stringify([...sessions.values()]).includes(tokens.accessToken));

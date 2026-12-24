@@ -22,6 +22,11 @@ model Profile {
   fullName  String?  @map("full_name") @db.VarChar(120)
   phone     String?  @db.VarChar(32)
   role      Role     @default(SME)
+  businessName String? @map("business_name") @db.VarChar(120)
+  pickupAddress String? @map("pickup_address") @db.VarChar(500)
+  operationTownshipId String? @map("operation_township_id") @db.Uuid
+  operationTownship DeliveryTownship? @relation("SmeOperationTownship", fields: [operationTownshipId], references: [id], onDelete: SetNull)
+  businessType String? @map("business_type") @db.VarChar(300)
   providerId String? @map("provider_id") @db.Uuid
   provider DeliveryProvider? @relation("OperatorProvider", fields: [providerId], references: [id], onDelete: Restrict)
   // Operational deactivation is distinct from email/account activation and workload.
@@ -40,6 +45,7 @@ model Profile {
 
   @@index([providerId])
   @@index([providerId, deactivatedAt])
+  @@index([operationTownshipId])
   @@map("profiles")
 }
 
@@ -146,6 +152,12 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum PaymentStatus {
+  COD
+  PRE_PAID
+  FULL_PAID
+}
+
 // Parcel weight is stored in kilograms (parcel_weight_kg). COD is MMK and is not a delivery fee.
 // Nullable pricing fields preserve legacy orders; new orders require server-resolved pricing.
 model ParcelOrder {
@@ -166,6 +178,8 @@ model ParcelOrder {
   deliveryAddress       String          @map("delivery_address") @db.VarChar(500)
   parcelWeightKg        Decimal         @map("parcel_weight_kg") @db.Decimal(8, 3)
   codAmount             Decimal         @map("cod_amount") @db.Decimal(12, 2)
+  paymentStatus         PaymentStatus   @default(COD) @map("payment_status")
+  paidAmount            Decimal         @default(0) @map("paid_amount") @db.Decimal(12, 2)
   currency              String          @default("MMK") @db.VarChar(3)
   senderName            String          @map("sender_name") @db.VarChar(120)
   deliveryInstructions  String?         @map("delivery_instructions") @db.VarChar(1000)
@@ -289,6 +303,7 @@ model DeliveryTownship {
   city      DeliveryCity @relation(fields: [cityId], references: [id], onDelete: Cascade)
   name      String       @db.VarChar(120)
   providerCoverage DeliveryTownshipProvider[]
+  smeTownshipProfiles Profile[] @relation("SmeOperationTownship")
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 

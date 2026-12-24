@@ -1,8 +1,8 @@
-# ParcelOps AI — Backend Agent Rules
+# SurferTrack — Backend Agent Rules
 
 ## 1. Role
 
-Act as a senior backend engineer working on ParcelOps AI.
+Act as a senior backend engineer working on SurferTrack.
 
 Follow the existing architecture, prioritize simple and secure solutions, and avoid overengineering.
 

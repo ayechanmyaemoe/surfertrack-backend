@@ -19,7 +19,7 @@ import { adminPaths, adminSchemas } from "../modules/admin/admin.openapi";
 
 export const openApiDocument = {
   openapi: "3.0.3",
-  info: { title: "ParcelOps AI API", version: "1.0.0", description: "Parcel operations API for SME sellers, delivery Operators, and Riders: authentication, profiles, orders and QR tracking, provider city pricing, warehouse receiving, rider onboarding and assignments, delivery status updates, incidents, and reports. Protected operations enforce role, provider, and resource permissions. Use an opaque access token with Authorize; refresh tokens belong in the refresh request body. See each operation for required permissions and allowed transitions." },
+  info: { title: "SurferTrack API", version: "1.0.0", description: "Parcel operations API for SME sellers, delivery Operators, and Riders: authentication, profiles, orders and QR tracking, provider city pricing, warehouse receiving, rider onboarding and assignments, delivery status updates, incidents, and reports. Protected operations enforce role, provider, and resource permissions. Use an opaque access token with Authorize; refresh tokens belong in the refresh request body. See each operation for required permissions and allowed transitions." },
   servers: [{ url: "/", description: "Current server" }],
   tags: [
     { name: "Authentication" },
@@ -61,7 +61,7 @@ export function registerSwagger(app: Express) {
   if (!(env.ENABLE_API_DOCS ?? env.NODE_ENV !== "production")) return;
   app.get("/api/docs.json", (_req, res) => { res.json(openApiDocument); });
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(undefined, {
-    customSiteTitle: "ParcelOps AI API",
+    customSiteTitle: "SurferTrack API",
     swaggerOptions: { url: "/api/docs.json", persistAuthorization: false, validatorUrl: null },
   }));
 }

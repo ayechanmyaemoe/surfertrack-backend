@@ -18,6 +18,8 @@ const orderDetailSelect = {
   deliveryAddress: true,
   parcelWeightKg: true,
   codAmount: true,
+  paymentStatus: true,
+  paidAmount: true,
   currency: true,
   senderName: true,
   deliveryInstructions: true,
@@ -41,6 +43,8 @@ export type OrderCreateRecord = {
   deliveryAddress: string;
   parcelWeightKg: number;
   codAmount: string;
+  paymentStatus: "COD" | "PRE_PAID" | "FULL_PAID";
+  paidAmount: string;
   senderName: string;
   deliveryInstructions: string | null;
 };
@@ -339,6 +343,8 @@ export function createOrder(
       deliveryAddress: data.deliveryAddress,
       parcelWeightKg: new Prisma.Decimal(data.parcelWeightKg.toString()),
       codAmount: new Prisma.Decimal(data.codAmount),
+      paymentStatus: data.paymentStatus,
+      paidAmount: new Prisma.Decimal(data.paidAmount),
       senderName: data.senderName,
       deliveryInstructions: data.deliveryInstructions,
       },

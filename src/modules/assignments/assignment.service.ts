@@ -1,6 +1,7 @@
 import type { Role, OrderStatus } from "../../generated/prisma/enums";
 import { AppError } from "../../lib/errors/app-error";
 import { serializePricing } from "../providers/order-pricing";
+import { calculateAmountDueOnDelivery } from "../orders/order-payment";
 import { isTransactionConflict } from "../../lib/errors/transaction-conflict";
 import * as repository from "./assignment.repository";
 import { parcelScanSchema, type AssignmentQuery, type CreateAssignmentInput, type DeliveryStatusInput, type RiderAssignmentQuery } from "./assignment.validation";
@@ -14,8 +15,9 @@ const transitionConflict = () => new AppError(409, "STATUS_TRANSITION_NOT_ALLOWE
 function code(error: unknown) { return typeof error === "object" && error !== null && "code" in error ? error.code : undefined; }
 type AssignmentRow = Awaited<ReturnType<typeof repository.insertAssignment>>;
 function serialize<T extends AssignmentRow>(row: T) {
-  const { incidents, parcelWeightKg, ...order } = row.order;
+  const { incidents, parcelWeightKg, paidAmount, ...order } = row.order;
   return { ...row, order: { ...order, ...serializePricing(row.order), codAmount: row.order.codAmount.toString(),
+    amountDueOnDelivery: calculateAmountDueOnDelivery(row.order.codAmount, paidAmount, row.order.deliveryFee),
     parcelWeight: parcelWeightKg.toString(), parcelWeightUnit: "kg" as const, hasIncident: (incidents?.length ?? 0) > 0 } };
 }
 function pagination(query: AssignmentQuery, total: number) {

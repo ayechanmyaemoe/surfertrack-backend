@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const uuid = z.string().uuid();
+const email = z.string().trim().email().max(254).transform(value => value.toLowerCase());
+const managedRole = z.enum(["SME", "OPERATOR", "RIDER"]);
 
 export const adminManagementSchema = z.discriminatedUnion("action", [
   z.object({
@@ -19,6 +21,31 @@ export const adminManagementSchema = z.discriminatedUnion("action", [
     name: z.string().trim().min(1).max(120).optional(),
     isActive: z.boolean().optional(),
   }).strict().refine(input => input.name !== undefined || input.isActive !== undefined),
+  z.object({
+    action: z.literal("delete-provider"),
+    providerId: uuid,
+  }).strict(),
+  z.object({
+    action: z.literal("create-account"),
+    email,
+    role: managedRole,
+    fullName: z.string().trim().min(1).max(120).optional(),
+    phone: z.string().trim().min(1).max(32).optional(),
+  }).strict(),
+  z.object({
+    action: z.literal("update-account"),
+    accountId: uuid,
+    email: email.optional(),
+    role: managedRole.optional(),
+    fullName: z.string().trim().min(1).max(120).nullable().optional(),
+    phone: z.string().trim().min(1).max(32).nullable().optional(),
+  }).strict().refine(input =>
+    input.email !== undefined || input.role !== undefined || input.fullName !== undefined || input.phone !== undefined,
+  ),
+  z.object({
+    action: z.literal("delete-account"),
+    accountId: uuid,
+  }).strict(),
   z.object({
     action: z.literal("assign-operator"),
     operatorId: uuid,

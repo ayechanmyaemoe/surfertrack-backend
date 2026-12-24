@@ -141,12 +141,15 @@ export function consumeVerificationToken(tokenHash: string) {
     const consumed = await tx.emailVerificationToken.deleteMany({
       where: { tokenHash, expiresAt: { gt: new Date() } },
     });
-    if (consumed.count !== 1) return false;
+    if (consumed.count !== 1) return null;
     await tx.account.update({
       where: { id: candidate.accountId },
       data: { emailVerifiedAt: new Date() },
     });
-    return true;
+    return tx.account.findUnique({
+      where: { id: candidate.accountId },
+      include: { profile: true },
+    });
   });
 }
 

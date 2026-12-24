@@ -6,6 +6,7 @@ import { isTransactionConflict } from "../../lib/errors/transaction-conflict";
 import { OrderStatus } from "../../generated/prisma/enums";
 import * as userService from "../users/user.service";
 import * as repository from "./order.repository";
+import { calculateAmountDueOnDelivery } from "./order-payment";
 import { ORDER_TABS, type CreateOrderInput, type ListOrdersQuery, type OrderIdentifier, type UpdateOrderStatusInput } from "./order.validation";
 import type { CreatedOrder, DashboardMonthlyCost, DashboardPeriod, DashboardRecentOrder, DashboardTimelineEntry, ListedOrder, OrderDashboard, OrderDetail, OrderListResult, OrderQr, OrderStatusView, TrackingTimelineEntry, UpdatedOrderDetail } from "./order.types";
 
@@ -49,6 +50,9 @@ function serialize(order: Awaited<ReturnType<typeof repository.createOrder>>, op
     parcelWeight: order.parcelWeightKg.toString(),
     parcelWeightUnit: "kg",
     codAmount: order.codAmount.toString(),
+    paymentStatus: order.paymentStatus,
+    paidAmount: order.paidAmount.toString(),
+    amountDueOnDelivery: calculateAmountDueOnDelivery(order.codAmount, order.paidAmount, order.deliveryFee),
     currency: order.currency,
     senderName: order.senderName,
     deliveryInstructions: order.deliveryInstructions,
@@ -57,6 +61,15 @@ function serialize(order: Awaited<ReturnType<typeof repository.createOrder>>, op
     updatedAt: order.updatedAt,
     qr: { identifier: order.qrIdentifier, imageDataUrl: qrImageDataUrl },
   };
+}
+
+function getPaidAmount(input: CreateOrderInput) {
+  if (input.paymentStatus === "COD") return "0";
+  if (input.paymentStatus === "FULL_PAID") return input.codAmount;
+  if (input.paidAmount === undefined) {
+    throw new AppError(400, "VALIDATION_ERROR", "A paid amount is required for a pre-paid order.");
+  }
+  return input.paidAmount;
 }
 
 export async function createOrder(ownerId: string, input: CreateOrderInput): Promise<CreatedOrder> {
@@ -90,6 +103,8 @@ export async function createOrder(ownerId: string, input: CreateOrderInput): Pro
         deliveryAddress: input.deliveryAddress,
         parcelWeightKg: input.parcelWeight,
         codAmount: input.codAmount,
+        paymentStatus: input.paymentStatus,
+        paidAmount: getPaidAmount(input),
         senderName,
         deliveryInstructions,
       }, price => {
@@ -164,6 +179,9 @@ function serializeDetail(order: OrderDetailRow): OrderDetail {
     parcelWeight: order.parcelWeightKg.toString(),
     parcelWeightUnit: "kg",
     codAmount: order.codAmount.toString(),
+    paymentStatus: order.paymentStatus,
+    paidAmount: order.paidAmount.toString(),
+    amountDueOnDelivery: calculateAmountDueOnDelivery(order.codAmount, order.paidAmount, order.deliveryFee),
     currency: order.currency,
     senderName: order.senderName,
     deliveryInstructions: order.deliveryInstructions,

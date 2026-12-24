@@ -1,14 +1,16 @@
 import { AppError } from "../../lib/errors/app-error";
 import { serializePricing } from "../providers/order-pricing";
+import { calculateAmountDueOnDelivery } from "../orders/order-payment";
 import * as repository from "./operator.repository";
 import type { OperatorOrdersQuery, ReceiveParcelInput } from "./operator.validation";
 import type { OperatorActor, OperatorOrderRow } from "./operator.types";
 import { deriveWarehouseState } from "./warehouse/warehouse.state";
 
 export function serializeOperatorOrder<T extends OperatorOrderRow>(row: T) {
-  const { parcelWeightKg, codAmount, incidents, ...rest } = row;
+  const { parcelWeightKg, codAmount, paidAmount, incidents, ...rest } = row;
   return { ...rest, ...serializePricing(row), parcelWeight: parcelWeightKg.toString(), parcelWeightUnit: "kg" as const,
-    codAmount: codAmount.toString(), hasIncident: (incidents?.length ?? 0) > 0 };
+    codAmount: codAmount.toString(), amountDueOnDelivery: calculateAmountDueOnDelivery(codAmount, paidAmount, row.deliveryFee ?? null),
+    hasIncident: (incidents?.length ?? 0) > 0 };
 }
 export async function listOrders(query: OperatorOrdersQuery) {
   const [rows, total] = await repository.listWithCount(query);

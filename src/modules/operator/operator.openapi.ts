@@ -16,11 +16,12 @@ export const operatorSchemas = {
     type: "object", required: ["previousStatus"], properties: { previousStatus: { type: "string", enum: ["CREATED"] } },
   }] },
   OperatorOrdersQuery: inputSchema(operatorOrdersQuerySchema),
-  OperatorOrder: { type: "object", required: [...pricingRequired, "id", "orderCode", "ownerId", "recipientName", "phoneNumber", "township", "deliveryAddress", "senderName", "parcelWeight", "parcelWeightUnit", "codAmount", "currency", "status", "createdAt", "updatedAt", "owner", "operatorId", "operator", "deliveryInstructions", "hasIncident"], properties: {
+  OperatorOrder: { type: "object", required: [...pricingRequired, "id", "orderCode", "ownerId", "recipientName", "phoneNumber", "township", "deliveryAddress", "senderName", "parcelWeight", "parcelWeightUnit", "codAmount", "amountDueOnDelivery", "currency", "status", "createdAt", "updatedAt", "owner", "operatorId", "operator", "deliveryInstructions", "hasIncident"], properties: {
     ...pricingFields,
     id: uuid, orderCode: text, ownerId: uuid, recipientName: text, phoneNumber: text,
     township: text, deliveryAddress: text, senderName: text, parcelWeight: { type: "string", description: "Decimal kilograms" },
-    parcelWeightUnit: { type: "string", enum: ["kg"] }, codAmount: { type: "string", description: "Decimal COD amount" },
+    parcelWeightUnit: { type: "string", enum: ["kg"] }, codAmount: { type: "string", description: "Order value before any advance payment" },
+    amountDueOnDelivery: { type: "string", nullable: true, description: "Unpaid order balance plus delivery fee; null for historical orders without a delivery fee." },
     currency: text, status, createdAt: date, updatedAt: date,
     deliveryInstructions: { type: "string", nullable: true },
     hasIncident: { type: "boolean", description: "Derived from persisted Rider incident records; true when the parcel has at least one report. Never stored as a mutable flag and never changes the order status." },

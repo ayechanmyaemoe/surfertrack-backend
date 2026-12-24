@@ -80,8 +80,29 @@ test('profile exposes safe read-only membership and rejects membership escalatio
   const me = await call('GET', '/api/users/me');
   assert.equal(me.body.data.provider.name, 'Flash Deliver'); assert.equal(me.body.data.email, 'operator@example.test'); assert.equal(me.body.data.account, undefined);
   for (const input of [{ providerId: other }, { role: 'OPERATOR', fullName: 'X' }, { provider: { id: other } }]) assert.equal((await call('PATCH', '/api/users/me', 'OPERATOR', input)).status, 400);
-  const saved = await userService.updateProfile(operator, { fullName: 'Changed', providerId: other });
+  const saved = await userService.updateProfile(actor, { fullName: 'Changed', providerId: other });
   assert.equal(saved.providerId, id); assert.equal(saved.fullName, 'Changed');
+  await assert.rejects(
+    () => userService.updateProfile(actor, { businessName: 'Not allowed' }),
+    error => error.code === 'PROFILE_FIELDS_NOT_ALLOWED',
+  );
+  const townshipId = randomUUID();
+  userRepo.findOperationTownship = async value => value === townshipId ? { id: value } : null;
+  const sellerProfile = await userService.updateProfile({ id: operator, role: 'SME' }, {
+    fullName: 'Seller',
+    phone: '09123456789',
+    businessName: 'Market',
+    pickupAddress: '1 Market Street',
+    operationTownshipId: townshipId,
+    businessType: 'Fashion and accessories',
+  });
+  assert.equal(sellerProfile.operationTownshipId, townshipId);
+  assert.equal(sellerProfile.businessType, 'Fashion and accessories');
+  assert.equal((await call('PATCH', '/api/users/me', 'SME', { businessType: 'Handmade goods' })).status, 400);
+  await assert.rejects(
+    () => userService.updateProfile({ id: operator, role: 'SME' }, { operationTownshipId: other }),
+    error => error.code === 'OPERATION_TOWNSHIP_NOT_FOUND',
+  );
 });
 test('repository updates filter by both price and provider IDs and Swagger has no catalog mutations', async () => {
   // Exercise real repository through its compiled export in a fresh module instance.

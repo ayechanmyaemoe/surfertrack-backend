@@ -85,7 +85,7 @@ cause delivery failure when an email is requested. Invalid configured values fai
 Zod validation. Restart the backend after changing environment variables.
 
 `config/mail.ts` provides a reusable transport. `lib/email/email.service.ts` builds
-trusted links and sends messages; `email.templates.ts` produces simple ParcelOps AI
+trusted links and sends messages; `email.templates.ts` produces simple SurferTrack
 HTML and plain-text alternatives with action, expiry, and security notices.
 
 On delivery failure, the token is expired without clearing its cooldown. Registration

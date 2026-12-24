@@ -36,7 +36,7 @@ export const logout = asyncHandler(async (req, res) => {
 export const verifyEmail = asyncHandler(async (req, res) => {
   res.json({
     success: true,
-    data: await emailService.verifyEmail(
+    data: await service.verifyEmail(
       verifyEmailSchema.parse(req.body).token,
     ),
   });

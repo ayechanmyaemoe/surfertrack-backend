@@ -1,4 +1,4 @@
-# ParcelOps AI API reference
+# SurferTrack API reference
 
 Use the backend port configured by `PORT` in `backend/.env` (currently `4000` locally).
 Local base URL: `http://localhost:4000`. Bodies use `Content-Type: application/json`.

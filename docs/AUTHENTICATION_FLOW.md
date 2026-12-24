@@ -1,6 +1,6 @@
 # Authentication flow
 
-ParcelOps AI uses Express, Zod, Prisma and Supabase-hosted PostgreSQL. Supabase
+SurferTrack uses Express, Zod, Prisma and Supabase-hosted PostgreSQL. Supabase
 provides database hosting only. No Supabase Auth, OAuth, social login or JWT
 application sessions are used.
 

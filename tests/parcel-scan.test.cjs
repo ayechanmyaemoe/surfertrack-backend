@@ -22,7 +22,7 @@ const row = {
     deliveryAddress: 'Test address', township: 'Tamwe', deliveryInstructions: null,
     destinationCity: 'yangon', deliveryProviderId: providerId,
     deliveryProvider: { id: providerId, name: 'Test Provider' }, deliveryFee: new Prisma.Decimal('2000'),
-    parcelWeightKg: new Prisma.Decimal('1'), codAmount: new Prisma.Decimal('200000'), currency: 'MMK',
+    parcelWeightKg: new Prisma.Decimal('1'), codAmount: new Prisma.Decimal('200000'), paidAmount: new Prisma.Decimal('0'), currency: 'MMK',
     status: 'PICKED_UP', hasIncident: false, statusEvents: [],
   },
 };

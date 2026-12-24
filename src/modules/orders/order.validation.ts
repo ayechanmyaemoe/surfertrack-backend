@@ -29,11 +29,18 @@ const codAmountSchema = z.union([
 ]).transform((value, context) => {
   const raw = typeof value === "number" ? value.toString() : value;
   if (!Number.isFinite(typeof value === "number" ? value : Number(raw)) || !/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(raw)) {
-    context.addIssue({ code: "custom", message: "COD must be a non-negative MMK amount with up to 2 decimal places." });
+    context.addIssue({ code: "custom", message: "Order amount must be a non-negative MMK amount with up to 2 decimal places." });
     return z.NEVER;
   }
   return raw;
 });
+
+const paymentStatusSchema = z.enum(["COD", "PRE_PAID", "FULL_PAID"]);
+
+function amountInMinorUnits(amount: string) {
+  const [whole, fraction = ""] = amount.split(".");
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+}
 
 // Shared list pagination defaults and bounds.
 export const DEFAULT_PAGE_SIZE = 20;
@@ -78,6 +85,8 @@ export const createOrderSchema = z.object({
   deliveryAddress: requiredText(500),
   parcelWeight: parcelWeightSchema,
   codAmount: codAmountSchema,
+  paymentStatus: paymentStatusSchema.default("COD"),
+  paidAmount: codAmountSchema.optional(),
   senderName: requiredText(120),
   deliveryInstructions: z.string().trim().max(1000).optional().nullable(),
   // Existing callers may provide a specific Operator, but the server can resolve a
@@ -85,7 +94,22 @@ export const createOrderSchema = z.object({
   operatorId: z.string().uuid().optional(),
   destinationCity: citySchema,
   deliveryProviderId: z.string().uuid(),
-}).strict();
+}).strict().superRefine((input, context) => {
+  const codAmount = amountInMinorUnits(input.codAmount);
+  const paidAmount = input.paidAmount === undefined ? undefined : amountInMinorUnits(input.paidAmount);
+
+  if (input.paymentStatus === "COD" && paidAmount !== undefined && paidAmount !== 0n) {
+    context.addIssue({ code: "custom", path: ["paidAmount"], message: "COD orders cannot have an advance payment." });
+  }
+  if (input.paymentStatus === "PRE_PAID" && (
+    paidAmount === undefined || paidAmount <= 0n || paidAmount >= codAmount
+  )) {
+    context.addIssue({ code: "custom", path: ["paidAmount"], message: "Enter a pre-paid amount greater than zero and less than the order amount." });
+  }
+  if (input.paymentStatus === "FULL_PAID" && paidAmount !== undefined && paidAmount !== codAmount) {
+    context.addIssue({ code: "custom", path: ["paidAmount"], message: "Fully paid orders must have the full order amount paid." });
+  }
+});
 
 // Public parcel identifier for detail lookups: the UUID id or the generated order code.
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

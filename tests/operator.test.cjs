@@ -16,7 +16,7 @@ auth.findSession = async hash => {
 };
 const row = { id, orderCode: 'PODEAD000000000001', ownerId, recipientName: 'FICTIONAL Recipient',
   phoneNumber: 'TEST-NOT-DIALABLE', township: 'Tamwe', deliveryAddress: 'FICTIONAL lane', senderName: 'TEST Shop',
-  parcelWeightKg: new Prisma.Decimal('1.25'), codAmount: new Prisma.Decimal('2500'), currency: 'MMK',
+  parcelWeightKg: new Prisma.Decimal('1.25'), codAmount: new Prisma.Decimal('2500'), paidAmount: new Prisma.Decimal('500'), deliveryFee: new Prisma.Decimal('1500'), currency: 'MMK',
   status: 'CREATED', createdAt: new Date(), updatedAt: new Date(), deliveryInstructions: null,
   owner: { id: ownerId, fullName: 'TEST Seller', phone: null }, operatorId: null, operator: null };
 let listArgs, countArgs, detailArgs, transactionOptions;
@@ -52,6 +52,7 @@ test('pagination, filters, consistent count, deterministic order and safe projec
   assert.deepEqual(result.body.data.pagination, { page: 2, pageSize: 20, total: 41, totalPages: 3 });
   assert.equal(result.body.data.orders[0].parcelWeight, '1.25');
   assert.equal(result.body.data.orders[0].codAmount, '2500');
+  assert.equal(result.body.data.orders[0].amountDueOnDelivery, '3500');
   assert.equal(listArgs.skip, 20); assert.equal(listArgs.take, 20);
   assert.deepEqual(listArgs.orderBy, [{ createdAt: 'desc' }, { id: 'desc' }]);
   assert.deepEqual(listArgs.where, countArgs.where);

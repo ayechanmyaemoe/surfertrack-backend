@@ -29,7 +29,7 @@ does not verify an email; an unverified account must still complete verification
 ## Email and frontend contract
 
 Configure Nodemailer as described in [Email verification](EMAIL_VERIFICATION.md).
-The email contains a ParcelOps AI reset button, plain-text link, 15-minute expiry
+The email contains a SurferTrack reset button, plain-text link, 15-minute expiry
 notice and a warning to ignore an unrequested reset. It never contains a password.
 
 ```text

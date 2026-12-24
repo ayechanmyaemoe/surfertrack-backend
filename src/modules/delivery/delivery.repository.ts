@@ -5,6 +5,13 @@ export function findServicesForCity(city: string, townshipId: string) {
   return prisma.deliveryProvider.findMany({
     where: {
       isActive: true,
+      operators: {
+        some: {
+          role: "OPERATOR",
+          deactivatedAt: null,
+          account: { is: { emailVerifiedAt: { not: null }, isSuspended: false } },
+        },
+      },
       cityPrices: { some: { city: { is: { name: city } }, isActive: true } },
       townshipCoverage: {
         some: { townshipId, township: { is: { city: { is: { name: city } } } } },

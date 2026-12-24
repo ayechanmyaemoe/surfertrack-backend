@@ -1,4 +1,4 @@
-# ParcelOps AI Swagger API guide
+# SurferTrack Swagger API guide
 
 Use this guide to test the Express backend through Swagger UI. All examples are illustrative; replace placeholder tokens and credentials locally. The API uses opaque access/refresh tokens, not JWTs or Supabase Auth.
 

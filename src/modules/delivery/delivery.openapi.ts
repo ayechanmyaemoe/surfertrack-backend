@@ -55,7 +55,7 @@ const forbidden: Record<number, [string, string]> = {
 export const deliveryPaths = {
   "/api/delivery/services": { get: {
     operationId: "listDeliveryServices", tags: ["Delivery"], summary: "List delivery providers and fees for a township", security: bearerSecurity,
-    description: "Returns active providers with an active city price and explicit coverage for the requested township, ordered by provider name. Coverage is read from the township-provider mapping and does not depend on Operator membership. The city is trimmed and lowercased before lookup. Fees are decimal strings in MMK and use the township-specific final fee when set, falling back to the city base price otherwise. Empty services means no active, priced provider covers that township.",
+    description: "Returns active providers with an active city price, explicit coverage for the requested township, and at least one verified, active, non-suspended Operator assigned to the provider, ordered by provider name. The city is trimmed and lowercased before lookup. Fees are decimal strings in MMK and use the township-specific final fee when set, falling back to the city base price otherwise. Empty services means no eligible provider covers that township.",
     parameters: [{
       name: "city", in: "query", required: true, schema: { type: "string", minLength: 1, maxLength: 120 },
       example: "yangon", description: "City name; the catalog stores lowercase names.",

@@ -1,6 +1,6 @@
 # Authentication
 
-ParcelOps AI uses local email/password authentication with Prisma and PostgreSQL.
+SurferTrack uses local email/password authentication with Prisma and PostgreSQL.
 Supabase hosts the database only. Passwords use scrypt; application sessions use
 opaque access and refresh tokens, not JWTs.
 

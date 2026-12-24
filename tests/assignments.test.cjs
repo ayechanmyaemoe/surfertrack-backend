@@ -26,7 +26,7 @@ function assignmentRow(db, detail = false) {
   const order = { id: ids.order, deliveryProviderId: db.order.deliveryProviderId, destinationCity: 'Yangon', deliveryFee: new Prisma.Decimal('1500.00'),
     deliveryProvider: { id: db.order.deliveryProviderId, name: 'Fictional Provider' }, orderCode: 'PODEAD000000000001', recipientName: 'Fictional Recipient', phoneNumber: 'TEST-NOT-DIALABLE',
     township: 'Tamwe', deliveryAddress: 'Fictional address', deliveryInstructions: null, parcelWeightKg: new Prisma.Decimal('1.250'),
-    codAmount: new Prisma.Decimal('25000.50'), currency: 'MMK', status: db.order.status };
+    codAmount: new Prisma.Decimal('25000.50'), paidAmount: new Prisma.Decimal('5000'), currency: 'MMK', status: db.order.status };
   if (detail) order.statusEvents = db.events.map(event => ({ ...event, actor: { id: event.actorId, fullName: 'Fictional Rider' } }));
   return { ...db.assignment, rider: person(db.assignment.riderId), assignedBy: person(ids.operator), order };
 }
@@ -187,6 +187,7 @@ test('assignment is atomic, uses authenticated operator and never changes order 
   const result = await create(); assert.equal(result.status, 201);
   assert.equal(result.body.data.assignedById, ids.operator); assert.equal(result.body.data.order.status, 'PICKED_UP');
   assert.equal(result.body.data.order.codAmount, '25000.5');
+  assert.equal(result.body.data.order.amountDueOnDelivery, '21500.5');
   assert.equal(result.body.data.order.hasIncident, false);
   assert.equal(state.order.status, 'PICKED_UP'); assert.equal(state.events.length, 0);
   assert.equal(transactionOptions[0].isolationLevel, 'Serializable');

@@ -18,7 +18,7 @@ auth.findSession = async hash => {
 const person = id => ({ id, fullName: 'Fictional Test', phone: null });
 function row(status, assigned, index, ownerRole = 'SME') {
   return { id: randomUUID(), orderCode: `PO${String(index).padStart(16, '0')}`, ownerRole, ownerId: actorId, recipientName: 'Fictional Recipient', phoneNumber: 'TEST-NOT-DIALABLE', township: index % 2 ? 'Tamwe' : 'Kamayut', deliveryAddress: 'Fictional address', senderName: 'Fictional Shop', deliveryInstructions: null,
-    parcelWeightKg: new Prisma.Decimal('1'), codAmount: new Prisma.Decimal('25000.50'), currency: 'MMK', status, createdAt: new Date(`2026-10-${index % 2 ? '21' : '22'}T00:00:00Z`), updatedAt: new Date(), owner: person(actorId), operatorId: actorId, operator: person(actorId),
+    parcelWeightKg: new Prisma.Decimal('1'), codAmount: new Prisma.Decimal('25000.50'), paidAmount: new Prisma.Decimal('0'), currency: 'MMK', status, createdAt: new Date(`2026-10-${index % 2 ? '21' : '22'}T00:00:00Z`), updatedAt: new Date(), owner: person(actorId), operatorId: actorId, operator: person(actorId),
     assignment: assigned ? { id: randomUUID(), riderId, assignedById: actorId, assignedAt: new Date(), rider: person(riderId) } : null };
 }
 let rows, reads, transactions;

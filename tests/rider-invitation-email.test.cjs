@@ -30,7 +30,7 @@ test('Rider invitation uses the activation route and keeps its token in the frag
   const [message] = messages;
   assert.equal(message.from, env.SMTP_FROM);
   assert.equal(message.to, 'rider@example.test');
-  assert.equal(message.subject, 'ParcelOps AI — Rider Invitation');
+  assert.equal(message.subject, 'SurferTrack — Rider Invitation');
 
   const link = new URL(message.text.match(/Activate Account: (.+)/)[1]);
   assert.equal(link.origin, new URL(env.FRONTEND_URL).origin);
@@ -51,5 +51,5 @@ test('Account verification email remains separate and uses its existing route', 
   const link = new URL(messages[0].text.match(/Verify Email: (.+)/)[1]);
   assert.equal(link.pathname, '/verify-email');
   assert.equal(new URLSearchParams(link.hash.slice(1)).get('token'), token);
-  assert.equal(messages[0].subject, 'ParcelOps AI — Verify Email');
+  assert.equal(messages[0].subject, 'SurferTrack — Verify Email');
 });

@@ -1,4 +1,4 @@
-import type { OrderStatus, Role } from "../../generated/prisma/enums";
+import type { OrderStatus, PaymentStatus, Role } from "../../generated/prisma/enums";
 import type { OrderPricing } from "../providers/order-pricing";
 
 export type CreatedOrder = OrderPricing & {
@@ -13,6 +13,9 @@ export type CreatedOrder = OrderPricing & {
   parcelWeight: string;
   parcelWeightUnit: "kg";
   codAmount: string;
+  paymentStatus: PaymentStatus;
+  paidAmount: string;
+  amountDueOnDelivery: string | null;
   currency: string;
   senderName: string;
   deliveryInstructions: string | null;
@@ -65,6 +68,9 @@ export type OrderDetail = OrderPricing & {
   parcelWeight: string;
   parcelWeightUnit: "kg";
   codAmount: string;
+  paymentStatus: PaymentStatus;
+  paidAmount: string;
+  amountDueOnDelivery: string | null;
   currency: string;
   senderName: string;
   deliveryInstructions: string | null;

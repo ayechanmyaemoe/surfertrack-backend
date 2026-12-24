@@ -5,6 +5,17 @@ export function findProfile(id: string) {
   return prisma.profile.findUnique({ where: { id }, include });
 }
 
-export function updateProfile(id: string, data: { fullName?: string | null; phone?: string | null }) {
+export function updateProfile(id: string, data: {
+  fullName?: string | null;
+  phone?: string | null;
+  businessName?: string | null;
+  pickupAddress?: string | null;
+  operationTownshipId?: string | null;
+  businessType?: string | null;
+}) {
   return prisma.profile.update({ where: { id }, data, include });
+}
+
+export function findOperationTownship(id: string) {
+  return prisma.deliveryTownship.findUnique({ where: { id }, select: { id: true } });
 }
